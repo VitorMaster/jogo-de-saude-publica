@@ -11,6 +11,10 @@ import {
 import { criarRenderer } from './render.js';
 import { criarRenderer2D } from './render2d.js';
 import { criarSom } from './som.js';
+import { nivelDe, infoNivel, nvBloco, NIVEIS } from './nivel.js';
+import { FONTES, AVISO_FONTES } from './fontes.js';
+import { DEMOS, demoDaAcao, criarDemo } from './demo.js';
+import { AV_PELES, AV_CABELOS, AV_CAMISAS, AV_ESTILOS, avatarPadrao, avatarOk, emojiComTom } from './avatar.js';
 import { climaDoDia, climaAgora, rotuloClima } from './clima.js';
 import { PERGUNTAS, contextoTecnico, temResposta, enviarFeedback } from './feedback.js';
 
@@ -85,6 +89,7 @@ function novaVida(escolha) {
   s2.tempoReal = true;
   iniciarEstadoMundo(s2);
   escolherPersonagem(s2, escolha);
+  s2.jogador.progressivo = true;
   return s2;
 }
 const diasDeVida = (x) => Math.floor(x.mundo.min / 1440) + 1;
@@ -188,7 +193,7 @@ function climaVisual() {
 function atualizaTopo() {
   const ag = meuAgente();
   const tc = $('#t-clima'); if (tc) tc.textContent = rotuloClima(climaVisual());
-  $('#t-nome').textContent = modo() === 'paciente' ? `${emojiPessoa(minhaPessoa())} ${minhaPessoa().nome}` : `${EMOJI_PAPEL[papel()]} ${cfg.papeis[papel()].curto}`;
+  $('#t-nome').textContent = modo() === 'paciente' ? `${emojiComTom(emojiPessoa(minhaPessoa()), S)} ${minhaPessoa().nome}` : `${emojiComTom(EMOJI_PAPEL[papel()], S)} ${cfg.papeis[papel()].curto}`;
   $('#t-data').textContent = `${MESES_ABR[S.mes]} · dia ${diaDoMes(S)} · ${rotuloRelogio(S)}`;
   if (modo() === 'paciente') {
     const n = S.mundo.needs[ag.pid];
@@ -209,7 +214,7 @@ function montaPainel(forcar = false) {
   const el = $('#cartao');
   if (!S || aba !== 'mundo' || painelOculto) { el.hidden = true; return; }
   const ag = meuAgente();
-  let assin = `${modo()}|${papel()}|${ag.id}`;
+  let assin = `${modo()}|${papel()}|${ag.id}|${nivelDe(S)}|${S.jogador.avatar ? JSON.stringify(S.jogador.avatar) : ''}`;
   if (modo() === 'paciente') { const p = minhaPessoa(); assin += `|${p.tabagismo}|${CONDS.some((id) => p.cond[id].diag && p.cond[id].trat)}|${S.jogador.vontade}|${ag.fila.length}|${sintomasDe(S, cfg, p.id).length}`; }
   else assin += `|${ag.fila.length}|${atendimentoAtual(W, S) ? 1 : 0}|${afazeresDoDia(W, S, cfg).feitos}|${pedidosPendentes(W).length}`;
   if (!forcar && assin === assinaturaCartao) return;
@@ -219,8 +224,8 @@ function montaPainel(forcar = false) {
     const p = minhaPessoa();
     const emTrat = CONDS.some((id) => p.cond[id].diag && p.cond[id].trat);
     const sint = sintomasDe(S, cfg, p.id);
-    el.innerHTML = `<div class="c-topo"><span class="emoji">${emojiPessoa(p)}</span>
-        <div class="c-id"><b>${esc(p.nome)}</b> <small>${p.idade} anos</small><div class="c-acao" id="c-acao"></div></div>
+    el.innerHTML = `<div class="c-topo"><span class="emoji">${emojiComTom(emojiPessoa(p), S)}</span>
+        <div class="c-id"><b>${esc(p.nome)}</b> <small>${p.idade} anos</small> ${chipNivel()}<div class="c-acao" id="c-acao"></div></div>
         ${ag.fila.length ? `<button class="chip-fila" data-act="cartao-cancelar" aria-label="Cancelar ordens">✕ ${ag.fila.length} na fila</button>` : ''}</div>
       ${sint.length ? `<div class="alerta-sint">🤒 Você está sentindo: ${esc(sint.join(', '))}</div>` : ''}
       <div class="necs">${Object.keys(ROTULO_NEC).map((k) => barraNec(k)).join('')}</div>
@@ -233,13 +238,13 @@ function montaPainel(forcar = false) {
       </div>`;
   } else {
     const at = atendimentoAtual(W, S);
-    el.innerHTML = `<div class="c-topo"><span class="emoji">${EMOJI_PAPEL[papel()]}</span>
-        <div class="c-id"><b>${esc(cfg.papeis[papel()].nome)}</b><div class="c-acao" id="c-acao"></div></div>
+    el.innerHTML = `<div class="c-topo"><span class="emoji">${emojiComTom(EMOJI_PAPEL[papel()], S)}</span>
+        <div class="c-id"><b>${esc(cfg.papeis[papel()].nome)}</b> ${chipNivel()}<div class="c-acao" id="c-acao"></div></div>
         ${ag.fila.length ? `<button class="chip-fila" data-act="cartao-cancelar">✕ ${ag.fila.length} na fila</button>` : ''}</div>
       ${(() => { const af = afazeresDoDia(W, S, cfg); const pend = papel() === 'enfermeiro' ? pedidosPendentes(W).length : 0; return af.aberto ? `<div class="alerta-sint af">📋 Afazeres do dia: <b>${af.feitos}/${af.total}</b>${pend ? ` · 📥 <b>${pend} pedido(s)</b> da equipe` : ''}</div>` : ''; })()}
       <div class="c-btns um"><button class="btn primario" data-act="abrir-acoes">🎬 Ações…</button></div>
       <div class="c-btns" style="grid-template-columns:repeat(2,1fr)">
-        ${papel() === 'acs' ? '<button class="btn peq" data-act="abrir-territorio">🏘️ Minhas famílias</button><button class="btn peq" data-act="cartao-mutirao">🧹 Mutirão</button>'
+        ${papel() === 'acs' ? '<button class="btn peq" data-act="abrir-territorio">🏘️ Minhas famílias</button>' + (bloq('mutirao') ? '<button class="btn peq" data-act="abrir-acoes">🎬 Ações…</button>' : '<button class="btn peq" data-act="cartao-mutirao">🧹 Mutirão</button>')
     : `<button class="btn peq" data-act="abrir-fila">📋 Fila de espera</button><button class="btn peq" data-act="abrir-atend" ${at ? '' : 'disabled'}>🩺 Atendimento atual</button>`}
       </div>`;
   }
@@ -366,12 +371,12 @@ function viewDesempenho() {
     <div class="card"><div class="rotulo"><strong>${c.icone} ${esc(c.nome)}</strong></div><ul class="lista">${c.desafios.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
     <h2 class="secao">Seu trabalho</h2>
     <div class="card"><div class="kv"><span>Consultas feitas</span><span>${m.atendidos}</span><span>Triagens</span><span>${m.triagens}</span><span>Orientações</span><span>${m.orientacoes}</span><span>Visitas domiciliares</span><span>${m.visitas}</span><span>Afazeres concluídos</span><span>${m.afazeres || 0}</span><span>Reuniões de equipe</span><span>${m.reunioes || 0}</span><span>Falhas de comunicação</span><span>${m.falhasComunicacao || 0}</span><span>Espera média</span><span>${espera} min</span></div></div>
-    <h2 class="secao">📘 Competências praticadas (PNAB)</h2>
-    <div class="card">${(() => { const l = competenciasDe(S, papel()); const feitas = l.filter((c) => c.vezes > 0).length; const m = S.metricas; return `<div class="rotulo"><strong>${feitas}/${l.length} competências do seu papel</strong><span></span></div><div class="barra"><i style="width:${Math.round(100 * feitas / l.length)}%"></i></div>${l.map((c) => `<div class="kv" style="font-size:13px;margin-top:6px"><span>${c.vezes ? '✅' : '⬜'} ${esc(c.rot)}</span><span>${c.vezes}×</span></div>`).join('')}${papel() === 'enfermeiro' && (m.acolhCertos || m.acolhErrados) ? `<p class="dica-t" style="margin-top:8px">Classificação de risco: ${m.acolhCertos || 0} adequada(s) · ${m.acolhErrados || 0} a melhorar.</p>` : ''}${papel() === 'tecnico' && (m.alertasSinalizados || m.alertasPerdidos) ? `<p class="dica-t" style="margin-top:8px">Sinais de alerta: ${m.alertasSinalizados || 0} comunicado(s) · ${m.alertasPerdidos || 0} não sinalizado(s).</p>` : ''}<p class="dica-t">Cada competência explica a regra da PNAB na primeira vez que você a pratica (veja o Diário).</p>`; })()}</div>
+    <h2 class="secao">📘 Competências praticadas (conforme orientações do Ministério da Saúde)</h2>
+    <div class="card">${(() => { const l = competenciasDe(S, papel()); const feitas = l.filter((c) => c.vezes > 0).length; const m = S.metricas; return `<div class="rotulo"><strong>${feitas}/${l.length} competências do seu papel</strong><span></span></div><div class="barra"><i style="width:${Math.round(100 * feitas / l.length)}%"></i></div>${l.map((c) => `<div class="kv" style="font-size:13px;margin-top:6px"><span>${c.vezes ? '✅' : '⬜'} ${esc(c.rot)}</span><span>${c.vezes}×</span></div>`).join('')}${papel() === 'enfermeiro' && (m.acolhCertos || m.acolhErrados) ? `<p class="dica-t" style="margin-top:8px">Classificação de risco: ${m.acolhCertos || 0} adequada(s) · ${m.acolhErrados || 0} a melhorar.</p>` : ''}${papel() === 'tecnico' && (m.alertasSinalizados || m.alertasPerdidos) ? `<p class="dica-t" style="margin-top:8px">Sinais de alerta: ${m.alertasSinalizados || 0} comunicado(s) · ${m.alertasPerdidos || 0} não sinalizado(s).</p>` : ''}<p class="dica-t">Cada competência explica a regra, conforme orientações do Ministério da Saúde, na primeira vez que você a pratica (veja o Diário).</p>`; })()}</div>
     <h2 class="secao">Desempenho da unidade</h2>
     <div class="card"><div class="rotulo"><span>Liga</span><span>pontuação ${Math.round(i.score * 100)}</span></div><div class="liga">🏅 ${i.liga}</div></div>
     <div class="card" style="margin-top:10px">
-      ${(() => { const dx = todasPessoas(S).filter((q) => CONDS.some((id) => q.cond[id].diag)); const est = dx.filter((q) => q.estratoTurno !== undefined && S.turno - q.estratoTurno < 12).length; const acomp = dx.filter((q) => q.medTurno !== undefined && S.turno - q.medTurno < 12).length; return `${barraIndicador('Diagnosticados com estratificação de risco atualizada (12 meses)', dx.length ? est / dx.length : null, ` (${est}/${dx.length})`)}${barraIndicador('Diagnosticados com consulta médica nos últimos 12 meses', dx.length ? acomp / dx.length : null, ` (${acomp}/${dx.length})`)}<p class="dica-t">Indicadores sugeridos nas Diretrizes de HAS/DM da SESA-ES (cobertura, estratificação atualizada, metas e internações).</p>`; })()}
+      ${(() => { const dx = todasPessoas(S).filter((q) => CONDS.some((id) => q.cond[id].diag)); const est = dx.filter((q) => q.estratoTurno !== undefined && S.turno - q.estratoTurno < 12).length; const acomp = dx.filter((q) => q.medTurno !== undefined && S.turno - q.medTurno < 12).length; return `${barraIndicador('Diagnosticados com estratificação de risco atualizada (12 meses)', dx.length ? est / dx.length : null, ` (${est}/${dx.length})`)}${barraIndicador('Diagnosticados com consulta médica nos últimos 12 meses', dx.length ? acomp / dx.length : null, ` (${acomp}/${dx.length})`)}<p class="dica-t">Indicadores sugeridos para o acompanhamento (cobertura, estratificação atualizada, metas e internações).</p>`; })()}
     </div>
     <div class="card" style="margin-top:10px">
       ${barraIndicador('Adultos com PA/glicemia medidas (12 meses)', i.rastreamento)}
@@ -448,7 +453,7 @@ function blocoAfazeres() {
 
 /** A enfermeira é a coordenadora: aprova ou nega o que sai para o território e as referências. */
 function blocoPedidos() {
-  if (papel() !== 'enfermeiro') return '';
+  if (papel() !== 'enfermeiro' || bloq('pedidos')) return '';
   const l = pedidosPendentes(W);
   return `<h2 class="secao">📥 Pedidos da equipe (${l.length})</h2>${W.cobrancaEstoque ? '<p class="dica-t">📣 Você já cobrou o relatório de estoque do técnico.</p>' : `<button class="btn peq" data-act="pedido-op" data-op="cobrar_estoque" data-id="x">📣 Cobrar do técnico o relatório de estoque${S.mundo.estoqueRel ? ` (último: dia ${S.mundo.estoqueRel.dia + 1}, ${S.mundo.estoqueRel.valor} insumos)` : ' (nenhum ainda)'}</button>`}${l.length ? l.map((q) => `<div class="card eq"><div class="rotulo"><strong>${EMOJI_PAPEL[q.papel]} ${esc(cfg.papeis[q.papel].nome)}</strong><span>há ${Math.round(S.mundo.min - q.t0)} min</span></div><div class="dica-t">${esc(q.rot)}</div>
     <div class="c-btns" style="grid-template-columns:repeat(2,1fr);margin-top:6px"><button class="btn peq primario" data-act="pedido-op" data-op="pedido_sim" data-id="${q.id}">✅ Aprovar</button><button class="btn peq" data-act="pedido-op" data-op="pedido_nao" data-id="${q.id}">✖ Negar</button></div></div>`).join('') : '<p class="dica-t">Nenhum pedido pendente. O agendamento de visitas domiciliares (médico e técnico) e os mutirões passam por você; a referência à UPA/hospital é feita direto pelo médico ou por você.</p>'}`;
@@ -456,6 +461,7 @@ function blocoPedidos() {
 
 /** Interações com os outros profissionais: ninguém faz nada sozinho. */
 function blocoEquipe() {
+  if (bloq('equipe')) return '';
   const eu = meuAgente();
   const colegas = W.agentes.filter((a) => a.k === 'staff' && a.id !== eu.id && a.vis);
   const reuniao = opcoesPara(W, S, cfg, colegas.length ? { tipo: 'agente', id: colegas[0].id } : { tipo: 'agente', id: eu.id }).find((o) => o.id === 'equipe_reuniao');
@@ -476,15 +482,16 @@ function blocoEquipe() {
 function folhaAcoes() {
   let corpo = '';
   if (modo() === 'paciente') {
-    corpo = acoesPaciente(W, S, cfg).map((g) => `<h2 class="secao">${esc(g.nome)}</h2>${g.itens.map((i) => `<button class="btn" data-act="acao-op" data-op="${i.id}" ${i.desab ? 'disabled' : ''}><span>${i.ic} ${esc(i.rot)}</span>${i.desab ? `<small>${esc(i.desab)}</small>` : ''}</button>`).join('')}`).join('');
+    const gr = acoesPaciente(W, S, cfg);
+    corpo = gr.map((g) => `<h2 class="secao">${esc(g.nome)}</h2>${g.itens.map((i) => `<button class="btn" data-act="acao-op" data-op="${i.id}" ${i.desab ? 'disabled' : ''}><span>${i.ic} ${esc(i.rot)}</span>${i.desab ? `<small>${esc(i.desab)}</small>` : ''}</button>`).join('')}`).join('') + (gr.bloqueadas ? dicaNivel(gr.bloqueadas) : dicaNivel());
   } else if (papel() === 'acs') {
     corpo = `${blocoAfazeres()}${blocoPedidos()}${blocoEquipe()}<h2 class="secao">Visitas e orientações</h2><button class="btn" data-act="abrir-territorio"><span>🏘️ Visitar uma família</span></button>
       <button class="btn" data-act="abrir-pessoas"><span>🧑 Atender uma pessoa (aferir, orientar, convidar)</span></button>
-      <button class="btn" data-act="cartao-mutirao"><span>🧹 Mutirão contra focos do mosquito</span></button>`;
+      ${bloq('mutirao') ? '' : '<button class="btn" data-act="cartao-mutirao"><span>🧹 Mutirão contra focos do mosquito</span></button>'}${dicaNivel()}`;
   } else {
     corpo = `${blocoAfazeres()}${blocoPedidos()}${blocoEquipe()}<h2 class="secao">Atendimento</h2><button class="btn primario" data-act="prof-chamar-prox"><span>📣 Chamar o próximo da fila</span></button>
       <button class="btn" data-act="abrir-fila"><span>📋 Ver a fila e escolher quem chamar</span></button>
-      <button class="btn" data-act="abrir-atend" ${atendimentoAtual(W, S) ? '' : 'disabled'}><span>🩺 Voltar ao atendimento atual</span></button>`;
+      <button class="btn" data-act="abrir-atend" ${atendimentoAtual(W, S) ? '' : 'disabled'}><span>🩺 Voltar ao atendimento atual</span></button>${dicaNivel()}`;
   }
   return `<div class="folha-topo"><h2>🎬 ${modo() === 'paciente' ? 'O que você quer fazer?' : 'O que fazer agora?'}</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>${corpo}`;
 }
@@ -523,7 +530,7 @@ function folhaPersonagem() {
     const r = cfg.papeis[id], k = `f:${id}`, e = estadoVida(k);
     const extra = id === 'medico' && mundo.medicoDias.length < 5 ? `<li>Neste cenário você atende só ${mundo.medicoDias.map((d) => dias[d]).join(' e ')}</li>` : '';
     return `<div class="card pers"><div class="c-topo"><span class="emoji">${r.icone}</span><div class="c-id"><b>${esc(r.nome)}</b></div></div>
-      <p class="dica-t" style="margin:6px 0">${esc(r.resumo)}</p><p class="dica-t"><b>Competências (PNAB):</b></p><ul class="lista">${(r.competencias || []).map((d) => `<li>${esc(d)}</li>`).join('')}</ul><p class="dica-t"><b>Desafios:</b></p><ul class="lista">${r.desafios.map((d) => `<li>${esc(d)}</li>`).join('')}${extra}</ul>
+      <p class="dica-t" style="margin:6px 0">${esc(r.resumo)}</p><p class="dica-t"><b>Competências (conforme orientações do Ministério da Saúde):</b></p><ul class="lista">${(r.competencias || []).map((d) => `<li>${esc(d)}</li>`).join('')}</ul><p class="dica-t"><b>Desafios:</b></p><ul class="lista">${r.desafios.map((d) => `<li>${esc(d)}</li>`).join('')}${extra}</ul>
       ${selo(e)}<button class="btn primario" style="margin-top:8px" data-act="pers-prof" data-id="${id}"><span>${esc(rotuloBotao(e, r.nome.toLowerCase(), `Trabalhar como ${r.nome.toLowerCase()}`))}</span></button>${botaoReiniciar(k, e)}</div>`;
   }).join('');
   const troca = !!(folha && folha.troca);
@@ -559,8 +566,8 @@ function folhaAtendimento() {
   if (at.fase === 'chamando') corpo = '<p class="vazio">⏳ Aguardando a pessoa chegar…</p>';
   if (at.fase === 'atendendo') corpo = '<p class="vazio">🩺 Atendendo… (o tempo continua correndo)</p>';
   if (at.fase === 'pronto') {
-    if (at.tipo === 'triagem') corpo = '<button class="btn primario" data-act="atender"><span>📏 Aferir PA, glicemia e peso</span><small>10 min</small></button><p class="dica-t">📘 PNAB: o técnico realiza o procedimento e registra; a classificação de risco é da enfermeira.</p>';
-    else if (at.tipo === 'acolhimento') corpo = '<button class="btn primario" data-act="atender"><span>🤝 Acolher e classificar o risco</span><small>6 min</small></button><p class="dica-t">📘 PNAB: o acolhimento com escuta qualificada e a classificação de risco da demanda espontânea são da enfermeira.</p>';
+    if (at.tipo === 'triagem') corpo = '<button class="btn primario" data-act="atender"><span>📏 Aferir PA, glicemia e peso</span><small>10 min</small></button><button class="btn peq" data-act="demo-ver" data-id="triagem" style="margin-top:6px">🎥 Ver como se faz</button><p class="dica-t">📘 Conforme orientações do Ministério da Saúde: o técnico realiza o procedimento e registra; a classificação de risco é da enfermeira.</p>';
+    else if (at.tipo === 'acolhimento') corpo = '<button class="btn primario" data-act="atender"><span>🤝 Acolher e classificar o risco</span><small>6 min</small></button><p class="dica-t">📘 Conforme orientações do Ministério da Saúde: o acolhimento com escuta qualificada e a classificação de risco da demanda espontânea são da enfermeira.</p>';
     else if (at.tipo === 'enfermagem') corpo = `<p class="dica-t">Escolha o foco da orientação (ou deixe automático):</p><button class="btn primario" data-act="atender"><span>🩺 Consulta de enfermagem (foco automático)</span><small>18 min</small></button>${Object.entries(FOCOS).filter(([k]) => k !== 'fumo' || p.tabagismo).map(([k, nome]) => `<button class="btn" data-act="atender" data-foco="${k}"><span>Foco: ${esc(nome)}</span></button>`).join('')}`;
     else corpo = '<button class="btn primario" data-act="atender"><span>🩺 Consulta médica</span><small>30 min</small></button>';
   }
@@ -574,7 +581,7 @@ function folhaAtendimento() {
     } else {
       if (at.tipo === 'triagem') { // técnico: não classifica risco nem decide o destino
         const alerta = /SINAL DE ALERTA/.test(at.resultado || '');
-        corpo += `<p class="dica-t">📘 PNAB: a classificação de risco é atribuição da enfermeira. Registre e entregue a pessoa ao acolhimento${alerta ? ' — e comunique o sinal de alerta com prioridade.' : '.'}</p>
+        corpo += `<p class="dica-t">📘 Conforme orientações do Ministério da Saúde: a classificação de risco é atribuição da enfermeira. Registre e entregue a pessoa ao acolhimento${alerta ? ' — e comunique o sinal de alerta com prioridade.' : '.'}</p>
           ${alerta ? '<div class="alerta-sint">⚠️ Há sinal de alerta nas medidas: comunique a enfermeira na hora.</div>' : ''}
           <button class="btn ${alerta ? 'primario' : ''}" data-act="concluir" data-destino="acolhimento_urgente"><span>🚨 Entregar à enfermeira com prioridade</span></button>
           <button class="btn ${alerta ? '' : 'primario'}" data-act="concluir" data-destino="acolhimento"><span>🤝 Registrar e encaminhar ao acolhimento</span></button>`;
@@ -645,13 +652,121 @@ function folhaIntro() {
     <button class="btn primario" style="margin-top:12px" data-act="comecar"><span>Entendi, vamos jogar!</span></button>`;
 }
 
+/* ---------- Níveis: começa simples e libera novas ações conforme o jogador pratica ---------- */
+const bloq = (id) => nivelDe(S) < nvBloco(id);
+function chipNivel() {
+  const n = infoNivel(S);
+  if (!n.progressivo) return '';
+  return `<span class="selo nivel" title="${esc(n.nome)}">⭐ Nível ${n.n}</span> <button class="chip-av" data-act="abrir-avatar" aria-label="Meu avatar">🎨</button>`;
+}
+function dicaNivel(extra) {
+  const n = infoNivel(S);
+  if (!n.progressivo || !n.prox) return '';
+  const pct = Math.round(100 * n.prox.feito / Math.max(1, n.prox.de));
+  return `<div class="card nivel-card"><div class="rotulo"><strong>⭐ Nível ${n.n} · ${esc(n.nome)}</strong><span>${n.pontos} pts</span></div><div class="barra"><i style="width:${pct}%"></i></div>
+    <p class="dica-t" style="margin:6px 0 0">🔒 ${extra ? extra + ' ação(ões) a mais ' : 'Novas ações '}serão liberadas no nível ${n.prox.n} (${esc(n.prox.nome)}). Faltam ${n.prox.faltam} pontos: pratique o que já está disponível para consolidar o que aprendeu.</p></div>`;
+}
+
+/* ---------- Avatar ---------- */
+function avatarAtual() { return avatarOk(S.jogador.avatar, S.jogador.modo === 'paciente' ? minhaPessoa().sexo === 'F' : undefined); }
+function abreAvatarSeNovo() {
+  if (!S || !S.jogador || S.jogador.avatarFeito || S.jogador.avatar || folha) return;
+  abrirFolha({ tipo: 'avatar', primeira: true });
+}
+function previaAvatar(av, prof) {
+  const cabelo = AV_CABELOS[av.cabelo], pele = AV_PELES[av.pele], camisa = prof ? '#2cb6a4' : AV_CAMISAS[av.camisa];
+  const estilos = [
+    `<path d="M32 40 Q32 18 60 18 Q88 18 88 40 Q88 30 60 28 Q36 30 32 40Z" fill="${cabelo}"/>`,
+    `<path d="M30 44 Q28 16 60 16 Q92 16 90 44 L92 78 L80 78 L80 40 Q60 30 40 40 L40 78 L28 78Z" fill="${cabelo}"/>`,
+    `<path d="M32 40 Q32 18 60 18 Q88 18 88 40 Q88 30 60 28 Q36 30 32 40Z" fill="${cabelo}"/><circle cx="60" cy="14" r="9" fill="${cabelo}"/>`,
+    `<path d="M34 40 Q36 20 62 20 Q80 20 86 36 Q76 28 64 30 Q44 32 34 40Z" fill="${cabelo}"/><path d="M52 20 Q60 6 72 18Z" fill="${cabelo}"/>`,
+    [0, 1, 2, 3, 4, 5, 6].map((n) => `<circle cx="${34 + n * 8.7}" cy="${24 - Math.sin(n / 6 * Math.PI) * 6 + 12}" r="9" fill="${cabelo}"/>`).join(''),
+  ];
+  const vest = av.vestido && !prof ? `<path d="M34 96 L86 96 L96 150 L24 150Z" fill="${camisa}"/>` : '';
+  return `<svg viewBox="0 0 120 160" width="120" height="160" role="img" aria-label="Prévia do avatar"><rect x="30" y="92" width="60" height="62" rx="14" fill="${camisa}"/>${vest}${prof ? '<rect x="52" y="96" width="16" height="40" fill="#fff" opacity=".85"/>' : ''}<rect x="52" y="78" width="16" height="18" fill="${pele}"/><ellipse cx="60" cy="52" rx="26" ry="28" fill="${pele}"/>${estilos[av.estilo]}<circle cx="50" cy="54" r="2.6" fill="#2a1b12"/><circle cx="70" cy="54" r="2.6" fill="#2a1b12"/><path d="M52 66 Q60 72 68 66" stroke="#7a3b32" stroke-width="2.4" fill="none" stroke-linecap="round"/>${av.oculos ? '<g fill="none" stroke="#2a2a2a" stroke-width="2"><circle cx="50" cy="54" r="8"/><circle cx="70" cy="54" r="8"/><path d="M58 54 H62"/></g>' : ''}</svg>`;
+}
+function folhaAvatar() {
+  const prof = S.jogador.modo !== 'paciente', av = avatarAtual();
+  const sw = (k, lista, atual) => `<div class="sw-linha">${lista.map((c, i) => `<button class="sw ${i === atual ? 'on' : ''}" style="background:${c}" data-act="avatar-set" data-k="${k}" data-v="${i}" aria-label="${k} ${i + 1}"></button>`).join('')}</div>`;
+  const nomeP = prof ? cfg.papeis[papel()].nome : minhaPessoa().nome;
+  return `<div class="folha-topo"><h2>🎨 Meu avatar</h2>${S.jogador.avatarFeito || !folha.primeira ? '<button class="fechar" data-act="fechar" aria-label="Fechar">✕</button>' : ''}</div>
+    <p class="dica-t" style="margin:0 0 8px">Deixe ${esc(nomeP.split(' ')[0])} com a sua cara: o que você escolher aparece no jogo, no mapa e nos atendimentos.${prof ? ' O uniforme do papel é mantido.' : ''}</p>
+    <div class="av-previa">${previaAvatar(av, prof)}</div>
+    <h2 class="secao">Tom de pele</h2>${sw('pele', AV_PELES, av.pele)}
+    <h2 class="secao">Cor do cabelo</h2>${sw('cabelo', AV_CABELOS, av.cabelo)}
+    <h2 class="secao">Estilo do cabelo</h2><div class="c-btns" style="grid-template-columns:repeat(3,1fr)">${AV_ESTILOS.map((n, i) => `<button class="btn peq ${i === av.estilo ? 'primario' : ''}" data-act="avatar-set" data-k="estilo" data-v="${i}">${n}</button>`).join('')}</div>
+    ${prof ? '' : `<h2 class="secao">Cor da camisa</h2>${sw('camisa', AV_CAMISAS, av.camisa)}`}
+    <h2 class="secao">Detalhes</h2><div class="c-btns" style="grid-template-columns:repeat(2,1fr)">
+      <button class="btn peq ${av.oculos ? 'primario' : ''}" data-act="avatar-set" data-k="oculos">👓 Óculos</button>
+      ${prof ? `<button class="btn peq ${av.feminino ? 'primario' : ''}" data-act="avatar-set" data-k="feminino" data-v="${av.feminino ? 0 : 1}">${av.feminino ? '👩 Aparência feminina' : '👨 Aparência masculina'}</button>` : (minhaPessoa().sexo === 'F' && minhaPessoa().idade >= 12 ? `<button class="btn peq ${av.vestido ? 'primario' : ''}" data-act="avatar-set" data-k="vestido">👗 Vestido</button>` : '<span></span>')}
+    </div>
+    <button class="btn primario" style="margin-top:14px" data-act="avatar-ok"><span>✔ Salvar e jogar</span></button>
+    ${S.jogador.avatarFeito ? '' : '<button class="btn" style="margin-top:6px" data-act="avatar-pular"><span>Pular (usar a aparência padrão)</span></button>'}`;
+}
+
+/* ---------- Fontes e referências ---------- */
+function folhaFontes() {
+  return `<div class="folha-topo"><h2>📚 Fontes e referências</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>
+    ${FONTES.map((g) => `<h2 class="secao">${esc(g.grupo)}</h2><div class="card"><ul class="lista">${g.itens.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}
+    <p class="aviso">${esc(AVISO_FONTES)}</p>`;
+}
+
+/* ---------- Demonstrações de técnica (primeira pessoa, sem interação) ---------- */
+let demoAtual = null;
+function paraDemo() { if (demoAtual) { demoAtual.parar(); demoAtual = null; } }
+function abrirDemo(lista, volta) {
+  if (!lista || !lista.length) return;
+  if (!folha || folha.tipo !== 'demo') { velAntes = vel || velAntes || 1; vel = 0; }
+  abrirFolha({ tipo: 'demo', lista, i: 0, volta: volta && volta.tipo !== 'demo' ? volta : null });
+}
+/** Na primeira vez que o jogador executa uma técnica, mostra a demonstração (depois fica disponível pelos botões 🎥). */
+function talvezDemo(acaoId) {
+  const lista = demoDaAcao(acaoId);
+  if (!lista || !S.jogador) return;
+  const vistas = (S.jogador.demosVistas = S.jogador.demosVistas || {});
+  const novas = lista.filter((d) => !vistas[d]);
+  if (!novas.length) return;
+  abrirDemo(novas, folha);
+}
+function folhaDemo() {
+  const id = folha.lista[folha.i], d = DEMOS[id];
+  return `<div class="folha-topo"><h2>${d.icone} ${esc(d.titulo)}</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>
+    <div class="demo-tela"><canvas id="demo-cv" width="720" height="540" aria-label="Demonstração em primeira pessoa: ${esc(d.titulo)}"></canvas><span class="demo-etq">🎥 Demonstração · você vê pelos olhos de quem executa</span></div>
+    <div class="demo-pontos" id="demo-pontos">${d.passos.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div>
+    <p class="demo-leg" id="demo-leg" aria-live="polite">&nbsp;</p>
+    <div class="c-btns" style="grid-template-columns:repeat(2,1fr)"><button class="btn peq" data-act="demo-rever">🔁 Rever</button><button class="btn peq primario" data-act="demo-pular">${folha.i < folha.lista.length - 1 ? '⏭ Próxima técnica' : '✔ Entendi'}</button></div>
+    <p class="aviso">Animação ilustrativa, só para assistir. Siga sempre o protocolo do seu serviço.</p>`;
+}
+function montaDemo() {
+  paraDemo();
+  const cv = document.getElementById('demo-cv');
+  if (!cv || !folha || folha.tipo !== 'demo') return;
+  const id = folha.lista[folha.i];
+  const vistas = (S.jogador.demosVistas = S.jogador.demosVistas || {}); vistas[id] = 1;
+  const pele = S.jogador.avatar ? AV_PELES[S.jogador.avatar.pele] : '#eab98e';
+  demoAtual = criarDemo(cv, id, {
+    pele,
+    aoPasso(txt, k) { const l = document.getElementById('demo-leg'); if (l) l.textContent = `${k + 1}. ${txt}`; document.querySelectorAll('#demo-pontos i').forEach((p) => p.classList.toggle('on', Number(p.dataset.k) <= k)); },
+    aoFim() { if (folha && folha.tipo === 'demo' && folha.i < folha.lista.length - 1) { folha.i++; renderFolha(); } else { const l = document.getElementById('demo-leg'); if (l) l.textContent = '✔ Fim da demonstração.'; } },
+  });
+  demoAtual.iniciar();
+}
+function folhaDemos() {
+  return `<div class="folha-topo"><h2>🎥 Demonstrações de técnica</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>
+    <p class="dica-t" style="margin:0 0 8px">Veja, em primeira pessoa, como a técnica adequada é executada. Elas também aparecem na primeira vez que você faz cada procedimento.</p>
+    ${Object.entries(DEMOS).map(([id, d]) => `<button class="btn" data-act="demo-lib" data-id="${id}"><span>${d.icone} ${esc(d.titulo)}</span><small>${d.passos.length} passos</small></button>`).join('')}`;
+}
+
 function folhaSobre() {
   return `<div class="folha-topo"><h2>Sobre</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>
-    <div class="card"><p>Saudedavida - SV · protótipo v1.6 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes clínicas estão listadas lá e <b>precisam de validação por consultoria clínica</b>.</p>
+    <div class="card"><p>Saudedavida - SV · protótipo v1.7 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
     <p class="dica-t">Fora do escopo: óbitos, gestação, puericultura, vacinação, outras doenças e papéis de gestão.</p></div>
     <p class="aviso">Jogo educativo. Não substitui avaliação, diagnóstico ou tratamento por profissionais de saúde.</p>
     <div class="card" style="margin-top:10px"><p>Gráficos: <b>${R && R.modo === '3d' ? '3D' : '2D simples'}</b>${R && R.motivo ? ' <span class="dica-t">(' + R.motivo + ')</span>' : ''}</p>
     <button class="btn" style="margin-top:8px" data-act="trocar-grafico"><span>${R && R.modo === '3d' ? 'Usar modo 2D simples' : 'Tentar o 3D de novo'}</span></button></div>
+    <button class="btn" style="margin-top:10px" data-act="abrir-avatar"><span>🎨 Meu avatar</span></button>
+    <button class="btn" style="margin-top:10px" data-act="abrir-demos"><span>🎥 Demonstrações de técnica</span></button>
+    <button class="btn" style="margin-top:10px" data-act="abrir-fontes"><span>📚 Fontes e referências</span></button>
     <button class="btn" style="margin-top:10px" data-act="trocar-personagem"><span>👥 Trocar de personagem (cada um tem a sua vida)</span></button>
     <button class="btn perigo" style="margin-top:14px" data-act="trocar-cenario"><span>🔁 Nova história / trocar de cenário</span></button>`;
 }
@@ -659,19 +774,21 @@ function folhaSobre() {
 function renderFolha() {
   const host = $('#folha-host');
   if (!folha) { host.innerHTML = ''; return; }
-  const corpo = { acoes: folhaAcoes, pessoas: folhaPessoas, cenarios: folhaCenarios, personagem: folhaPersonagem, menu: folhaMenu, atendimento: folhaAtendimento, fila: folhaFila, territorio: folhaTerritorio, relatorio: folhaRelatorio, intro: folhaIntro, sobre: folhaSobre }[folha.tipo]();
+  const corpo = { acoes: folhaAcoes, pessoas: folhaPessoas, cenarios: folhaCenarios, personagem: folhaPersonagem, menu: folhaMenu, atendimento: folhaAtendimento, fila: folhaFila, territorio: folhaTerritorio, relatorio: folhaRelatorio, intro: folhaIntro, sobre: folhaSobre, avatar: folhaAvatar, fontes: folhaFontes, demo: folhaDemo, demos: folhaDemos }[folha.tipo]();
   const scroll = document.querySelector('.folha')?.scrollTop ?? 0;
   const leve = folha.tipo === 'menu' ? ' leve' : '';
   host.innerHTML = `<div class="fundo${leve}" data-act="fundo"><div class="folha${folha.tipo === 'menu' ? ' menu-op' : ''}" role="dialog" aria-modal="true">${corpo}</div></div>`;
   const nova = document.querySelector('.folha');
   if (nova) nova.scrollTop = scroll;
+  if (folha.tipo === 'demo') montaDemo(); else paraDemo();
 }
 function abrirFolha(f) { folha = f; renderFolha(); atualizaDica(); }
 function fecharFolha() {
-  const tipo = folha && folha.tipo, troca = !!(folha && folha.troca);
-  folha = null; menu = null;
+  const tipo = folha && folha.tipo, troca = !!(folha && folha.troca), volta = folha && folha.volta;
+  paraDemo();
+  folha = volta || null; menu = null;
   renderFolha();
-  if (tipo === 'relatorio' || tipo === 'intro' || troca) vel = velAntes || 1;
+  if (tipo === 'relatorio' || tipo === 'intro' || troca || (tipo === 'demo' && !volta)) vel = velAntes || 1;
 }
 
 function mostraAba(id) {
@@ -709,6 +826,7 @@ function ativaVida(s2, aviso) {
   salvar(); gravaArquivo();
   R.enquadrarUBS(); R.seguirAlvo(a.x, a.y, 1);
   if (aviso) toast(aviso, true);
+  abreAvatarSeNovo();
 }
 
 /** Troca de personagem: a vida atual fica arquivada (intacta) e só volta se o jogador retornar a ela. */
@@ -731,6 +849,7 @@ function reiniciarVida(chave) {
 
 function comecarComPersonagem(escolha) {
   escolherPersonagem(S, escolha);
+  S.jogador.progressivo = true;
   arquivo = { cen: cfg.cenario.id, seed: S.seed, itens: {} }; gravaArquivo();
   W = criarMundo(S, cfg);
   document.body.classList.remove('sem-jogo');
@@ -742,7 +861,7 @@ function comecarComPersonagem(escolha) {
   salvar();
   mostraAba('mundo');
   menu = null;
-  if (!jaViuIntro()) { vel = 0; abrirFolha({ tipo: 'intro' }); } else { folha = null; renderFolha(); }
+  if (!jaViuIntro()) { vel = 0; abrirFolha({ tipo: 'intro' }); } else { folha = null; renderFolha(); abreAvatarSeNovo(); }
   setTimeout(() => R.seguirAlvo(a.x, a.y, 1), 0);
 }
 
@@ -884,7 +1003,7 @@ document.addEventListener('click', (ev) => {
     case 'abrir-atend': abrirFolha({ tipo: 'atendimento' }); break;
     case 'visitar': resultado(comandar(W, S, cfg, 'acs_visita', { tipo: 'obj', obj: { t: 'casa', casa: id } })); fecharFolha(); break;
     case 'chamar': { const r = comandar(W, S, cfg, 'chamar', { tipo: 'agente', id }); fecharFolha(); resultado(r); break; }
-    case 'atender': { const r = iniciarAtendimento(W, S, cfg, { foco: el.dataset.foco }); renderFolha(); resultado(r); break; }
+    case 'atender': { const at0 = atendimentoAtual(W, S), tipo0 = at0 && at0.tipo; const r = iniciarAtendimento(W, S, cfg, { foco: el.dataset.foco }); renderFolha(); resultado(r); if (r.ok && tipo0) talvezDemo(tipo0); break; }
     case 'tratar': { const r = acaoTratamento(S, cfg, id, el.dataset.cond, el.dataset.ligar === '1'); renderFolha(); toast(r.msg, r.ok); break; }
     case 'concluir': { const r = finalizarAtendimento(W, S, cfg, el.dataset.destino); fecharFolha(); resultado(r); break; }
     case 'sobre': abrirFolha({ tipo: 'sobre' }); break;
@@ -894,7 +1013,7 @@ document.addEventListener('click', (ev) => {
       salvar(); location.reload(); break;
     }
     case 'ajuda': velAntes = vel || 1; abrirFolha({ tipo: 'intro' }); break;
-    case 'comecar': marcaIntro(); fecharFolha(); break;
+    case 'comecar': marcaIntro(); fecharFolha(); abreAvatarSeNovo(); break;
     case 'trocar-cenario': abrirFolha({ tipo: 'cenarios' }); break;
     case 'cenario': novoCenario(id); break;
     case 'sortear': sortearBairro(); break;
@@ -909,7 +1028,17 @@ document.addEventListener('click', (ev) => {
     case 'som': { som.iniciar(); const l = som.alterna(); const b = $('#b-som'); if (b) b.textContent = l ? '🔊' : '🔇'; toast(l ? 'Som e vibração ligados.' : 'Som e vibração desligados.', true); break; }
     case 'zoom-mais': R.zoom(1.25); break;
     case 'zoom-menos': R.zoom(0.8); break;
-    case 'afazer': { const r = comandar(W, S, cfg, `afazer:${id}`, { tipo: 'auto' }); fecharFolha(); resultado(r); break; }
+    case 'afazer': { const it0 = afazeresDoDia(W, S, cfg).lista.find((x) => x.uid === id); const r = comandar(W, S, cfg, `afazer:${id}`, { tipo: 'auto' }); fecharFolha(); resultado(r); if (r.ok && it0) talvezDemo(it0.defId); break; }
+    case 'demo-ver': { const l = demoDaAcao(id); if (l) abrirDemo(l, folha); break; }
+    case 'demo-lib': abrirDemo([id], folha); break;
+    case 'demo-pular': { if (folha && folha.tipo === 'demo' && folha.i < folha.lista.length - 1) { folha.i++; renderFolha(); } else fecharFolha(); break; }
+    case 'demo-rever': renderFolha(); break;
+    case 'abrir-fontes': abrirFolha({ tipo: 'fontes', volta: folha }); break;
+    case 'abrir-demos': abrirFolha({ tipo: 'demos', volta: folha }); break;
+    case 'abrir-avatar': abrirFolha({ tipo: 'avatar', volta: folha && folha.tipo !== 'avatar' ? folha : null }); break;
+    case 'avatar-set': { const av = avatarAtual(); const k = el.dataset.k, v = el.dataset.v; if (k === 'oculos' || k === 'vestido') av[k] = !av[k]; else if (k === 'feminino') av.feminino = v === '1'; else av[k] = Number(v); S.jogador.avatar = av; salvar(); assinaturaCartao = ''; renderFolha(); break; }
+    case 'avatar-ok': { S.jogador.avatarFeito = true; if (!S.jogador.avatar) S.jogador.avatar = avatarAtual(); salvar(); assinaturaCartao = ''; fecharFolha(); montaTopo(); toast('Avatar salvo!', true); break; }
+    case 'avatar-pular': S.jogador.avatarFeito = true; fecharFolha(); break;
     default: break;
   }
 });
@@ -1048,7 +1177,7 @@ async function iniciar() {
   window.__jogoPronto = true;
   const diag = document.getElementById('diag');
   if (diag) diag.remove();
-  window.__jogo = { get S() { return S; }, get W() { return W; }, get cfg() { return cfg; }, get vel() { return vel; }, set vel(v) { vel = v; }, get R() { return R; }, comandar: (id, a) => comandar(W, S, cfg, id, a), opcoesPara: (a) => opcoesPara(W, S, cfg, a), avanca: (min) => passoMundo(W, S, cfg, min) };
+  window.__jogo = { abrirFolha: (f) => abrirFolha(f), abrirDemo: (l) => abrirDemo(l, null), get S() { return S; }, get W() { return W; }, get cfg() { return cfg; }, get vel() { return vel; }, set vel(v) { vel = v; }, get R() { return R; }, comandar: (id, a) => comandar(W, S, cfg, id, a), opcoesPara: (a) => opcoesPara(W, S, cfg, a), avanca: (min) => passoMundo(W, S, cfg, min) };
 }
 
 iniciar().catch((e) => telaErro(`${e && e.stack ? e.stack : e}`));

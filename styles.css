@@ -216,3 +216,19 @@ main { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 24px; }
 .vida.atual { color: var(--ok); }
 .vida.arq { color: var(--info); }
 .rotulo3d.hospital { background: #b91c1c; color: #fff; }
+
+/* níveis, avatar, demonstrações (v1.7) */
+.selo.nivel { background: var(--warn-soft); color: var(--warn); }
+.chip-av { border: 0; background: var(--info-soft); border-radius: 999px; padding: 1px 7px; font-size: 13px; cursor: pointer; vertical-align: middle; }
+.nivel-card { margin-top: 12px; }
+.sw-linha { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.sw { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; box-shadow: 0 0 0 1px rgba(0,0,0,.25); cursor: pointer; padding: 0; }
+.sw.on { border-color: var(--info, #2563eb); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--info, #2563eb); }
+.av-previa { display: flex; justify-content: center; background: var(--info-soft); border-radius: 14px; padding: 8px; margin-bottom: 4px; }
+.demo-tela { position: relative; border-radius: 14px; overflow: hidden; background: #111; }
+.demo-tela canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+.demo-etq { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+.demo-pontos { display: flex; gap: 6px; justify-content: center; margin: 8px 0 2px; }
+.demo-pontos i { width: 26px; height: 5px; border-radius: 3px; background: rgba(120,140,150,.35); }
+.demo-pontos i.on { background: var(--info, #2563eb); }
+.demo-leg { min-height: 3.2em; font-size: 15px; line-height: 1.35; margin: 6px 0 10px; font-weight: 600; }

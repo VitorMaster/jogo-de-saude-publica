@@ -322,7 +322,7 @@ test('PNAB: o técnico só afere e entrega à enfermeira; não classifica risco 
   assert.ok(finalizarAtendimento(W, S, cfg, 'acolhimento').ok);
   assert.ok(W.ordens.some((o) => o.pid === p.id && o.tipo === 'acolhimento'), 'foi para o acolhimento da enfermeira');
   assert.ok(competenciasDe(S, 'tecnico').find((c) => c.id === 'sinais').vezes >= 1);
-  assert.match(S.diario.map((d) => d.texto).join('\n'), /Competência \(PNAB\)/);
+  assert.match(S.diario.map((d) => d.texto).join('\n'), /Competência \(conforme orientações do Ministério da Saúde\)/);
 });
 
 test('PNAB: sinal de alerta tem de ser comunicado com prioridade; quem não sinaliza perde a pontuação', () => {
@@ -371,7 +371,7 @@ test('toda competência listada existe nos quatro papéis e a equipe do computad
 test('SESA-ES: a consulta de enfermagem estratifica o risco e encaminha ao médico quando a última consulta médica tem mais de 12 meses', () => {
   const r = atendeComoJogador('enfermeiro', 'enfermagem', (p, S) => { p.cond.has = { estagio: 2, diag: true, trat: true, ctrl: true }; p.medTurno = S.turno - 14; });
   const txt = atendimentoAtual(r.W, r.S).resultado;
-  assert.match(txt, /Estratificação de risco \(SESA-ES\)/);
+  assert.match(txt, /Estratificação de risco/);
   assert.match(txt, /Encaminhar ao médico/);
   assert.doesNotMatch(txt, /Renovação de receita/);
   assert.equal(r.p.estratoTurno, r.S.turno);

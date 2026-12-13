@@ -252,7 +252,7 @@ export function acaoConsulta(s, cfg, pid) {
 
   if (p.dengue.ativa) {
     p.dengue.atendido = true;
-    achados.push('Quadro compatível com dengue: hidratação, repouso e sinais de alarme orientados; caso notificado e cartão da dengue preenchido (NT 06/2023 SESA-ES)');
+    achados.push('Quadro compatível com dengue: hidratação, repouso e sinais de alarme orientados; caso notificado e cartão da dengue preenchido');
     s.metricas.notificacoes = (s.metricas.notificacoes || 0) + 1;
   }
   for (const id of CONDS) {

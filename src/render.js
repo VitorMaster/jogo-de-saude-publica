@@ -4,6 +4,7 @@
 import { achaPessoa } from './engine.js';
 import { minutoDoDia, diaDoJogo, bolhaDe, ubsAberta, ACOES_INFO } from './mundo.js';
 import { climaDoDia, climaAgora } from './clima.js';
+import { aplicaAvatar, avatarSig } from './avatar.js';
 
 /* ---------- utilidades ---------- */
 const hashR = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
@@ -921,7 +922,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
       e.calca = { medico: '#3a4a63', tecnico: '#2d6ab3', enfermeiro: '#1f8f81', acs: '#30424f', cuidador: '#4b5563' }[a.papel];
       if (a.papel === 'cuidador') { e.feminino = true; e.estilo = 2; }
     }
-    return e;
+    return aplicaAvatar(e, S, a);
   }
 
   function criarPessoa(a, S) {
@@ -1067,7 +1068,8 @@ export function criarRenderer(canvas, getEstado, hooks) {
 
   function atualizaPessoa(W, S, rv, a, dt, agora) {
     let p3 = agentes3d.get(a.id);
-    if (!p3) { p3 = criarPessoa(a, S); agentes3d.set(a.id, p3); p3.pos.set(a.x + 0.5, 0, a.y + 0.5); }
+    if (p3 && p3.sig !== avatarSig(S, a)) { cena.remove(p3.raiz); cena.remove(p3.cadeira); const ix = hitAgentes.indexOf(p3.pick); if (ix >= 0) hitAgentes.splice(ix, 1); agentes3d.delete(a.id); p3 = null; }
+    if (!p3) { p3 = criarPessoa(a, S); p3.sig = avatarSig(S, a); agentes3d.set(a.id, p3); p3.pos.set(a.x + 0.5, 0, a.y + 0.5); }
     const R3 = p3;
     p3.raiz.visible = a.vis;
     p3.pick.visible = a.vis;

@@ -3,6 +3,7 @@
 // partículas, iluminação de dia/noite e câmera por toque. Nenhuma regra de jogo mora aqui.
 import { achaPessoa } from './engine.js';
 import { minutoDoDia, bolhaDe, ubsAberta, ACOES_INFO } from './mundo.js';
+import { aplicaAvatar, avatarSig } from './avatar.js';
 
 // Compatibilidade: navegadores de celular mais antigos não têm roundRect.
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -397,7 +398,7 @@ export function criarRenderer2D(canvas, getEstado, hooks) {
       e.calca = a.papel === 'medico' ? '#3a4a63' : a.papel === 'tecnico' ? '#2d6ab3' : '#30424f';
       if (a.papel === 'cuidador') { e.camisa = '#a78bfa'; e.calca = '#4b5563'; e.feminino = true; e.estilo = 2; }
     }
-    return e;
+    return aplicaAvatar(e, S, a);
   }
 
   /** Desenha uma pessoa com origem nos pés. `o`: { dir, fase, pose, t } */
@@ -773,7 +774,8 @@ export function criarRenderer2D(canvas, getEstado, hooks) {
       if (!a.vis) continue;
       vivos.add(a.id);
       let st = rs.get(a.id);
-      if (!st) { st = { px: a.x, py: a.y, fase: (hashR(a.id) % 600) / 100, dir: 1, ox: a.x, oy: a.y, estilo: estiloAgente(a, S) }; rs.set(a.id, st); }
+      if (st && st.sig !== avatarSig(S, a)) { rs.delete(a.id); st = null; }
+      if (!st) { st = { px: a.x, py: a.y, fase: (hashR(a.id) % 600) / 100, dir: 1, ox: a.x, oy: a.y, estilo: estiloAgente(a, S), sig: avatarSig(S, a) }; rs.set(a.id, st); }
       const dx = a.x - st.ox, dy = a.y - st.oy, dist = Math.hypot(dx, dy);
       if (dist > 1e-4) { st.fase += dist * 4.6; st.dir = dirDe(dx, dy); }
       st.ox = a.x; st.oy = a.y;

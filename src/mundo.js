@@ -3,6 +3,7 @@
 // motor (engine.js); aqui nascem o comportamento (hábitos), a rotina, a fila e as ações da equipe.
 import { clamp, rnd, rint } from './rng.js';
 import { climaDoDia, climaAgora } from './clima.js';
+import { nivelDe, nvPaciente, nvAfazer, nvBloco, somaPontos, NIVEIS, NV_PACIENTE, NV_AFAZER } from './nivel.js';
 import {
   avancarMes, achaPessoa, achaFamilia, todasPessoas, adesao, sintomasDengueVisiveis, CONDS,
   acaoVisita, acaoMedir, acaoConsulta, acaoOrientar, acaoMutirao, acaoTratamento,
@@ -277,6 +278,27 @@ export function ubsAberta(W, S, cfg, medico = false) {
   if (dow > 4 || m < ini * 60 || m >= fim * 60) return false;
   if (medico && !cfg.cenario.mundo.medicoDias.includes(dow)) return false;
   return true;
+}
+
+/** Rótulos do que cada nível libera (para o aviso de subida de nível). */
+function liberadoNoNivel(S, cfg, n) {
+  const j = S.jogador, l = [];
+  if (j.modo === 'paciente') {
+    const nomes = { cozinhar_rapido: 'comer algo rápido', ler: 'ler na poltrona', praca: 'sentar na praça', lanche: 'lanche na lanchonete', fumar: 'fumar', ir_praca: 'ir à praça', academia: 'academia', pescar: 'pescar', pedir_cuidador: 'pedir um cuidador' };
+    for (const id of Object.keys(NV_PACIENTE)) if (NV_PACIENTE[id] === n && nomes[id]) l.push(nomes[id]);
+  } else {
+    for (const d of AFAZERES[j.papel] || []) if (nvAfazer(j.papel, d.id) === n) l.push(d.rot.charAt(0).toLowerCase() + d.rot.slice(1));
+    if (nvBloco('equipe') === n) l.push('conversar com colegas e reuniões de equipe');
+    if (j.papel === 'enfermeiro' && nvBloco('pedidos') === n) l.push('pedidos da equipe (coordenação)');
+    if (j.papel === 'acs' && nvBloco('mutirao') === n) l.push('mutirão contra focos');
+  }
+  return l;
+}
+export function ganhaPontos(W, S, cfg, n) {
+  const novo = somaPontos(S, n);
+  if (!novo) return;
+  const lib = liberadoNoNivel(S, cfg, novo);
+  avisar(W, S, `🎉 Nível ${novo} — ${NIVEIS[novo - 1].nome}! ${lib.length ? 'Novas ações liberadas: ' + lib.join('; ') + '.' : 'Continue praticando.'}`, 'bom');
 }
 
 function avisar(W, S, texto, tipo = 'info', extra = {}) {
@@ -789,12 +811,12 @@ function aplicarServico(W, S, cfg, a, t) {
     if (r.ok && foco !== 'fumo') { const it = S.mundo.intencao[p.id]; if (foco in it) it[foco] = clamp(it[foco] + 0.5, 0, 1); }
     partes.push(r.msg); S.metricas.orientacoes++;
     const est = p.idade >= 18 ? estratoHAS(p) : null;
-    if (est) { p.estratoTurno = S.turno; partes.push(`Estratificação de risco (SESA-ES): ${est.texto}.`); }
+    if (est) { p.estratoTurno = S.turno; partes.push(`Estratificação de risco: ${est.texto}.`); }
     const emTrat = CONDS.some((id) => p.cond[id].diag && p.cond[id].trat);
     const controlado = CONDS.filter((id) => p.cond[id].diag && p.cond[id].trat).every((id) => p.cond[id].ctrl);
     const consultaMedicaRecente = p.medTurno !== undefined && S.turno - p.medTurno < 12;
     if (emTrat && controlado && consultaMedicaRecente) { p.retornoTurno = S.turno; partes.push('Renovação de receita e solicitação de exames de rotina conforme protocolo (condição já diagnosticada, controlada e com consulta médica nos últimos 12 meses).'); }
-    else if (emTrat) { t.precisaMedico = true; partes.push(`Encaminhar ao médico: ${controlado ? 'a última consulta médica tem mais de 12 meses (o acompanhamento médico é pelo menos anual)' : 'a condição não está controlada'} (SESA-ES, Diretrizes de HAS/DM).`); }
+    else if (emTrat) { t.precisaMedico = true; partes.push(`Encaminhar ao médico: ${controlado ? 'a última consulta médica tem mais de 12 meses (o acompanhamento médico é pelo menos anual)' : 'a condição não está controlada'}`); }
     else if (t.ord.meta && t.ord.meta.leve) partes.push('Queixa leve resolvida na consulta de enfermagem por protocolo.');
     if (t.ord.meta && t.ord.meta.rastreio) partes.push('Rastreamento de HAS indicado pelo agente comunitário (maiores de 20 anos, pelo menos uma vez ao ano).');
   } else {
@@ -978,24 +1000,24 @@ export const COMPETENCIAS = {
   acs: [
     { id: 'cadastro', rot: 'Cadastrar e atualizar as famílias da microárea', tip: 'O ACS trabalha com adscrição de famílias em base geográfica definida e cadastra todas as pessoas da microárea.' },
     { id: 'visita', rot: 'Acompanhar as famílias por visita domiciliar', tip: 'A visita domiciliar é a principal ferramenta do ACS para acompanhar as famílias.' },
-    { id: 'busca', rot: 'Fazer busca ativa de quem precisa de acompanhamento', tip: 'Busca ativa: o ACS verifica o comparecimento de hipertensos e diabéticos às consultas e pergunta sobre o uso regular dos medicamentos (Diretrizes de HAS/DM da SESA-ES); na dengue, a NT 06/2023 pede busca ativa de suspeitos em territórios de alta incidência.' },
+    { id: 'busca', rot: 'Fazer busca ativa de quem precisa de acompanhamento', tip: 'Conforme orientações do Ministério da Saúde, na busca ativa o ACS verifica o comparecimento de hipertensos e diabéticos às consultas e pergunta sobre o uso regular dos medicamentos; na dengue, também se procuram ativamente os suspeitos em territórios de alta incidência.' },
     { id: 'orientar', rot: 'Orientar famílias sobre hábitos, prevenção e uso dos serviços', tip: 'Orientar as famílias sobre a utilização dos serviços e ações de promoção é atribuição do ACS.' },
-    { id: 'aferir', rot: 'Rastrear HAS (maiores de 20 anos, ao menos 1×/ano) e aferir PA/glicemia com capacitação', tip: 'As Diretrizes de HAS/DM da SESA-ES pedem ao ACS rastrear hipertensão em maiores de 20 anos pelo menos uma vez ao ano e encaminhar à consulta de enfermagem os suspeitos. A Lei 13.595/2018 permite aferir PA e glicemia capilar, com capacitação.' },
+    { id: 'aferir', rot: 'Rastrear HAS (maiores de 20 anos, ao menos 1×/ano) e aferir PA/glicemia com capacitação', tip: 'Conforme orientações do Ministério da Saúde, o ACS rastreia hipertensão em maiores de 20 anos pelo menos uma vez ao ano e encaminha os suspeitos à consulta de enfermagem; com capacitação, pode aferir PA e glicemia capilar.' },
     { id: 'visita_acam', rot: 'Acompanhar acamados e orientar cuidadores', tip: 'O ACS acompanha pessoas acamadas e orienta cuidadores, sem fazer curativos (privativo de enfermagem).' },
     { id: 'mobilizar', rot: 'Mobilizar a comunidade (mutirões, grupos)', tip: 'Ações coletivas e de mobilização comunitária fazem parte do trabalho do ACS, combinadas com a coordenação da equipe.' },
     { id: 'repasse', rot: 'Repassar os casos do território para a equipe', tip: 'O ACS é o elo entre a comunidade e a equipe: leva os casos do território para a unidade.' },
   ],
   tecnico: [
     { id: 'sinais', rot: 'Aferir sinais vitais e glicemia', tip: 'O técnico de enfermagem realiza procedimentos regulamentados, como a aferição de sinais vitais e da glicemia, sob supervisão do enfermeiro.' },
-    { id: 'hidratacao', rot: 'Ofertar hidratação oral na sala de espera (arboviroses)', tip: 'A Nota Técnica 06/2023 da SESA-ES orienta ofertar hidratação oral desde a sala de espera para quem tem suspeita de dengue e outras arboviroses.' },
+    { id: 'hidratacao', rot: 'Ofertar hidratação oral na sala de espera (arboviroses)', tip: 'Conforme orientações do Ministério da Saúde, deve-se ofertar hidratação oral desde a sala de espera para quem tem suspeita de dengue e outras arboviroses.' },
     { id: 'alerta', rot: 'Identificar sinal de alerta e comunicar a enfermeira com prioridade', tip: 'Ao notar valores de alerta, o técnico comunica a enfermeira na hora: ele não classifica o risco nem decide o destino.' },
     { id: 'procedimentos', rot: 'Curativos e procedimentos de enfermagem', tip: 'Curativos e procedimentos são do técnico, sob supervisão do enfermeiro; no domicílio, só quando indicado e agendado pela enfermeira.' },
     { id: 'insumos', rot: 'Conferir o estoque de medicamentos e entregar o relatório', tip: 'O técnico participa do gerenciamento de insumos: confere o estoque e entrega o relatório; a enfermeira analisa e solicita a reposição.' },
     { id: 'sala', rot: 'Organizar e esterilizar a sala, fazer os registros', tip: 'Preparo da sala, esterilização de material e registros fazem parte da rotina do técnico.' },
   ],
   enfermeiro: [
-    { id: 'acolhimento', rot: 'Acolhimento com classificação de risco', tip: 'A enfermeira faz o acolhimento e a classificação de risco da demanda espontânea e decide o destino (orientar, consulta de enfermagem, consulta médica ou referência). A NT 06/2023 da SESA-ES pede acolhimento com classificação de risco dos casos suspeitos de arboviroses.' },
-    { id: 'consulta_enf', rot: 'Consulta de enfermagem (inclui prescrição e exames por protocolo)', tip: 'Na consulta de enfermagem em hipertensão e diabetes (Diretrizes da SESA-ES): medir a PA, investigar fatores de risco, estratificar o risco, orientar, solicitar exames por protocolo, acompanhar quem está controlado, controlar retornos e faltosos e encaminhar ao médico pelo menos anualmente — e mais vezes se a PA não estiver controlada.' },
+    { id: 'acolhimento', rot: 'Acolhimento com classificação de risco', tip: 'Conforme orientações do Ministério da Saúde, a enfermeira faz o acolhimento e a classificação de risco da demanda espontânea e decide o destino (orientar, consulta de enfermagem, consulta médica ou referência). Nos casos suspeitos de arboviroses, o acolhimento com classificação de risco é essencial.' },
+    { id: 'consulta_enf', rot: 'Consulta de enfermagem (inclui prescrição e exames por protocolo)', tip: 'Conforme orientações do Ministério da Saúde, na consulta de enfermagem em hipertensão e diabetes: medir a PA, investigar fatores de risco, estratificar o risco, orientar, solicitar exames por protocolo, acompanhar quem está controlado, controlar retornos e faltosos e encaminhar ao médico pelo menos anualmente — e mais vezes se a PA não estiver controlada.' },
     { id: 'gestao', rot: 'Gerenciar insumos (analisar relatório e solicitar reposição)', tip: 'O enfermeiro participa do gerenciamento de insumos: analisa o relatório do técnico, cobra atualização e solicita a reposição.' },
     { id: 'coordenacao', rot: 'Planejar e avaliar o trabalho de ACS e técnicos', tip: 'O enfermeiro planeja, gerencia e avalia as ações dos ACS e dos técnicos em conjunto com a equipe, incluindo a agenda de visitas e mutirões.' },
     { id: 'educacao', rot: 'Educação em saúde e grupos', tip: 'Educação em saúde e atividades de grupo (como atividade física) são atribuições do enfermeiro e de toda a equipe.' },
@@ -1004,7 +1026,7 @@ export const COMPETENCIAS = {
     { id: 'equipe', rot: 'Reunião de equipe e educação permanente', tip: 'A reunião de equipe e a educação permanente fortalecem o trabalho em equipe, base da atenção primária.' },
   ],
   medico: [
-    { id: 'consulta', rot: 'Consulta clínica, diagnóstico e prescrição', tip: 'Na consulta médica (Diretrizes de HAS/DM da SESA-ES): confirmar o diagnóstico, estratificar o risco, identificar comorbidades, solicitar exames, decidir o tratamento pela estratificação, prescrever e avaliar/encaminhar as emergências hipertensivas, mantendo a responsabilização pelo plano terapêutico.' },
+    { id: 'consulta', rot: 'Consulta clínica, diagnóstico e prescrição', tip: 'Conforme orientações do Ministério da Saúde, na consulta médica: confirmar o diagnóstico, estratificar o risco, identificar comorbidades, solicitar exames, decidir o tratamento pela estratificação, prescrever e avaliar/encaminhar as emergências hipertensivas, mantendo a responsabilização pelo plano terapêutico.' },
     { id: 'visita', rot: 'Atenção domiciliar (visita agendada pela enfermeira)', tip: 'O médico faz visita domiciliar quando indicado ou necessário, com o agendamento organizado pela coordenação da equipe.' },
     { id: 'referencia', rot: 'Encaminhar e coordenar o cuidado (UPA/hospital)', tip: 'O médico encaminha a outros pontos de atenção, respeitando os fluxos locais, e mantém a responsabilização pelo cuidado, inclusive depois da alta.' },
     { id: 'equipe', rot: 'Reunião de equipe e discussão de casos', tip: 'Discutir casos com a equipe e participar de educação permanente fazem parte do trabalho do médico na atenção primária.' },
@@ -1025,7 +1047,7 @@ function praticaCompetencia(W, S, cfg, a, id) {
   const m = (S.metricas.comp = S.metricas.comp || {});
   const k = (m[a.papel] = m[a.papel] || {});
   k[id] = (k[id] || 0) + 1;
-  if (k[id] === 1) avisar(W, S, `📘 Competência (PNAB): ${c.rot}. ${c.tip}`, 'aprendizado');
+  if (k[id] === 1) { avisar(W, S, `📘 Competência (conforme orientações do Ministério da Saúde): ${c.rot}. ${c.tip}`, 'aprendizado'); ganhaPontos(W, S, cfg, 2); }
 }
 /** Para a interface: quanto cada competência foi praticada pelo personagem controlado. */
 export function competenciasDe(S, papel) {
@@ -1082,17 +1104,20 @@ function gerarAgenda(W, S, cfg, a) {
   const semConsultorio = a.papel === 'medico' && !mundo.medicoDias.includes(dow);
   let n = (mundo.afazeres && mundo.afazeres[a.papel]) || 4;
   if (semConsultorio) n = Math.max(n, 6);
+  const nvJ = a.jogador ? nivelDe(S) : 9; // o jogador só recebe afazeres já liberados (e menos deles no começo)
+  const lib = (d) => d === CAFE ? nvJ >= nvBloco('cafe') : nvAfazer(a.papel, d.id) <= nvJ;
+  if (nvJ < 9) n = Math.min(n, nvJ === 1 ? 3 : nvJ === 2 ? 4 : n);
   const campoBase = (mundo.campo || {})[a.papel];
   const campoW = (campoBase === undefined ? 0.3 : campoBase) * (semConsultorio ? 2.5 : 1);
   const acamados = todasPessoas(S).filter((q) => q.acamado && !q.internado);
-  const pool = [...AFAZERES[a.papel].filter((d) => !d.acamado || acamados.length), CAFE];
+  const pool = [...AFAZERES[a.papel], CAFE].filter((d) => (!d.acamado || acamados.length) && lib(d));
   const lista = [];
   const poe = (def) => lista.push({ uid: String(lista.length), def, feito: false, falhas: 0 });
-  if (DIAS_REUNIAO.includes(dow)) poe(REUNIAO);
+  if (DIAS_REUNIAO.includes(dow) && nvJ >= nvBloco('reuniao')) poe(REUNIAO);
   const precisaCuidado = acamados.some((q) => !q.cuidador || q.cuidador.qualidade < 60 || q.acamado.lesao >= 0.5);
   const dAc = AFAZERES[a.papel].find((d) => d.acamado);
-  if (a.papel === 'tecnico' && (!S.mundo.estoqueRel || diaDoJogo(S) - S.mundo.estoqueRel.dia >= 2) && dow < 5) { const e = AFAZERES.tecnico.find((d) => d.id === 'estoque'); poe(e); } // relatório de estoque velho entra na agenda
-  if (dAc && precisaCuidado && lista.length < n && dow < 5 && (a.papel !== 'tecnico' || acamados.some((q) => q.acamado.lesao >= 0.5))) poe(dAc); // acamado com cuidado frágil entra na agenda
+  if (a.papel === 'tecnico' && lib({ id: 'estoque' }) && (!S.mundo.estoqueRel || diaDoJogo(S) - S.mundo.estoqueRel.dia >= 2) && dow < 5) { const e = AFAZERES.tecnico.find((d) => d.id === 'estoque'); poe(e); } // relatório de estoque velho entra na agenda
+  if (dAc && lib(dAc) && precisaCuidado && lista.length < n && dow < 5 && (a.papel !== 'tecnico' || acamados.some((q) => q.acamado.lesao >= 0.5))) poe(dAc); // acamado com cuidado frágil entra na agenda
   for (let guard = 0; lista.length < n && guard < 80; guard++) {
     const def = escolhe(M, pool.map((d) => [d, d.campo ? campoW : 1]));
     if (!def.campo && lista.some((x) => x.def.id === def.id)) continue;
@@ -1115,7 +1140,7 @@ export function afazeresDoDia(W, S, cfg) {
   const ag = garanteAgenda(W, S, cfg, a);
   const emCurso = a.afz ? a.afz.item : null;
   const estado = (i) => (i.feito ? (i.negado ? 'negado' : 'feito') : i === emCurso ? 'andamento' : i.aprovado ? 'aprovado' : i.pedidoRef && i.pedidoRef.estado === 'pendente' ? 'aguardando' : i.def.pedido && a.papel !== 'enfermeiro' ? 'precisa' : 'livre');
-  const lista = ag.lista.map((i) => ({ uid: i.uid, rot: i.def.rot, ic: i.def.ic, campo: !!i.def.campo, equipe: !!i.def.equipe, pedido: !!i.def.pedido && a.papel !== 'enfermeiro', feito: i.feito, andamento: i === emCurso, estado: estado(i) }));
+  const lista = ag.lista.map((i) => ({ uid: i.uid, defId: i.def.id, rot: i.def.rot, ic: i.def.ic, campo: !!i.def.campo, equipe: !!i.def.equipe, pedido: !!i.def.pedido && a.papel !== 'enfermeiro', feito: i.feito, andamento: i === emCurso, estado: estado(i) }));
   return { lista, feitos: lista.filter((i) => i.feito).length, total: lista.length, aberto: true };
 }
 
@@ -1381,7 +1406,7 @@ function passoAfazer(W, S, cfg, a, dt) {
   z.item.feito = true;
   S.metricas.afazeres = (S.metricas.afazeres || 0) + 1;
   if (z.fam && W.agenda[a.id]) W.agenda[a.id].visitadas.push(z.fam);
-  if (a.jogador) { avisar(W, S, `${z.def.ic} ${msg}`, 'bom'); praticaCompetencia(W, S, cfg, a, (COMP_AFAZER[a.papel] || {})[z.def.id]); }
+  if (a.jogador) { avisar(W, S, `${z.def.ic} ${msg}`, 'bom'); praticaCompetencia(W, S, cfg, a, (COMP_AFAZER[a.papel] || {})[z.def.id]); ganhaPontos(W, S, cfg, 2); }
   a.afz = null;
   W.sinal++;
 }
@@ -1480,7 +1505,7 @@ function efeitoAfazer(W, S, cfg, a, z) {
   if (id === 'hidratacao') {
     let n = 0;
     for (const p of espera) if (p.dengue.ativa && !p.dengue.hidratado) { p.dengue.hidratado = true; n++; }
-    return n ? `Hidratação oral oferecida a ${n} pessoa(s) com suspeita de dengue (NT 06/2023 SESA-ES): menor risco de agravamento.` : 'Nenhuma pessoa com suspeita de dengue na sala de espera agora: soro de hidratação oral deixado à disposição.';
+    return n ? `Hidratação oral oferecida a ${n} pessoa(s) com suspeita de dengue: menor risco de agravamento.` : 'Nenhuma pessoa com suspeita de dengue na sala de espera agora: soro de hidratação oral deixado à disposição.';
   }
   if (id === 'sala_espera') {
     let n = 0;
@@ -1833,11 +1858,24 @@ export function acoesPaciente(W, S, cfg) {
     ...itensCuidador,
   ]);
   g('Ir para', [it('ir_casa', 'Voltar para casa', '🏠'), it('ir_ubs', 'Ir até a unidade de saúde', '🏥'), ...(tem('P', null) ? [it('ir_praca', 'Ir até a praça', '🌳')] : [])]);
-  return grupos;
+  return filtraPorNivel(S, grupos);
+}
+
+/** Esconde o que ainda não foi liberado; `bloqueadas` diz quantas ações esperam por um nível maior. */
+function filtraPorNivel(S, grupos) {
+  const nv = nivelDe(S); let bloq = 0;
+  const out = grupos.map((gr) => ({ nome: gr.nome, itens: gr.itens.filter((i) => { if (nvPaciente(i.id) > nv) { bloq++; return false; } return true; }) })).filter((gr) => gr.itens.length);
+  out.bloqueadas = bloq; out.nivel = nv;
+  return out;
 }
 
 /** Aplica a opção escolhida. Devolve { ok, msg }. */
 export function comandar(W, S, cfg, opId, alvo) {
+  const r = comandarBase(W, S, cfg, opId, alvo);
+  if (r && r.ok) { const id = String(opId).split(':')[0]; if (id !== 'ir' && id !== 'colega') ganhaPontos(W, S, cfg, 1); }
+  return r;
+}
+function comandarBase(W, S, cfg, opId, alvo) {
   const j = S.jogador, ag = agenteJogador(W);
   if (!j || !ag) return { ok: false, msg: 'Nenhum personagem.' };
   if (ag.fila.length >= 6) return { ok: false, msg: 'Fila de ordens cheia.' };
@@ -1982,11 +2020,16 @@ export function iniciarAtendimento(W, S, cfg, opts = {}) {
   return { ok: true, msg: 'Atendimento iniciado.' };
 }
 export function finalizarAtendimento(W, S, cfg, destino) {
+  const r = finalizarAtendimentoBase(W, S, cfg, destino);
+  if (r && r.ok) ganhaPontos(W, S, cfg, 3);
+  return r;
+}
+function finalizarAtendimentoBase(W, S, cfg, destino) {
   const a = agenteJogador(W);
   if (!a || !a.tarefa || a.tarefa.fase !== 'resultado') return { ok: false, msg: 'Nada a concluir.' };
   const t = a.tarefa, p = achaPessoa(S, t.ord.pid);
   // PNAB: o técnico afere e registra; quem classifica o risco e decide o destino é a enfermeira (acolhimento)
-  if (t.tipo === 'triagem' && !destino.startsWith('acolhimento')) return { ok: false, msg: 'A classificação de risco e o encaminhamento são atribuições da enfermeira (PNAB): entregue a pessoa ao acolhimento.' };
+  if (t.tipo === 'triagem' && !destino.startsWith('acolhimento')) return { ok: false, msg: 'A classificação de risco e o encaminhamento são atribuições da enfermeira (conforme orientações do Ministério da Saúde): entregue a pessoa ao acolhimento.' };
   if (t.tipo === 'triagem') {
     if (t.alerta && destino !== 'acolhimento_urgente') { // deixou de sinalizar
       S.metricas.alertasPerdidos = (S.metricas.alertasPerdidos || 0) + 1;
