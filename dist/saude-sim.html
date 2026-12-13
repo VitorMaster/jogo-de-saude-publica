@@ -265,8 +265,18 @@ span.sexo { cursor: default; }
 .av-linha { display: flex; gap: 12px; align-items: center; }
 .av-lado { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .campo-nome { width: 100%; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); padding: 0 10px; font: inherit; background: var(--card); color: inherit; box-sizing: border-box; }
-.achar { position: absolute; left: 50%; transform: translateX(-50%); top: 12px; z-index: 5; border: 0; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 700; background: var(--brand); color: var(--brand-ink); box-shadow: var(--shadow); cursor: pointer; }
+.achar { position: absolute; left: 50%; transform: translateX(-50%); top: 12px; z-index: 5; border: 0; border-radius: 999px; width: 46px; height: 46px; padding: 0; font-size: 22px; font: inherit; font-weight: 700; background: var(--brand); color: var(--brand-ink); box-shadow: var(--shadow); cursor: pointer; }
 .achar[hidden] { display: none; }
+.ctl-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.ctl-grade .btn { display: flex; gap: 8px; align-items: center; text-align: left; min-height: 48px; }
+.ctl-grade .ic { font-size: 22px; }
+.ctl-grade small { display: block; opacity: .75; font-size: 11px; line-height: 1.2; }
+.ctl-grade .btn { min-width: 0; padding: 8px; }
+.ctl-grade .btn span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.ctl-grade { grid-template-columns: minmax(0, 1fr); }
+.ctl-grade .btn { justify-content: flex-start; white-space: normal; }
+.ctl-grade .btn span:last-child { display: block; flex: 1; text-align: left; }
+.ctl-grade .btn .ic { flex: 0 0 34px; text-align: center; }
 
 </style>
 
@@ -276,7 +286,7 @@ span.sexo { cursor: default; }
     <section id="mundo" class="mundo">
       <canvas id="cv" aria-label="Mapa do bairro"></canvas>
       <div id="dica" class="dica-mundo" hidden></div>
-      <button id="achar" class="achar" data-act="centro" hidden>📍 Achar meu personagem</button><div class="ferr"><button data-act="centro" aria-label="Achar meu personagem">📍</button><button data-act="girar-dir" aria-label="Girar a câmera">⟳</button><button data-act="girar-esq" aria-label="Girar a câmera">⟲</button><button data-act="paredes" aria-label="Paredes">🧱</button><button data-act="telhados" aria-label="Telhados">🏠</button><button data-act="trocar-personagem" aria-label="Trocar de personagem">👥</button><button id="b-painel" data-act="painel" aria-label="Ocultar a barra de ações">🔽</button><button id="b-som" data-act="som" aria-label="Som e vibração">🔊</button><button data-act="zoom-mais" aria-label="Aproximar">➕</button><button data-act="zoom-menos" aria-label="Afastar">➖</button></div>
+      <button id="achar" class="achar" data-act="centro" aria-label="Achar meu personagem" hidden>📍</button><div class="ferr"><button data-act="centro" aria-label="Achar meu personagem">📍</button><button data-act="girar-dir" aria-label="Girar a câmera">⟳</button><button data-act="girar-esq" aria-label="Girar a câmera">⟲</button><button data-act="paredes" aria-label="Paredes">🧱</button><button data-act="telhados" aria-label="Telhados">🏠</button><button data-act="trocar-personagem" aria-label="Trocar de personagem">👥</button><button id="b-painel" data-act="painel" aria-label="Ocultar a barra de ações">🔽</button><button id="b-som" data-act="som" aria-label="Som e vibração">🔊</button><button data-act="zoom-mais" aria-label="Aproximar">➕</button><button data-act="zoom-menos" aria-label="Afastar">➖</button></div>
       <div id="cartao" class="cartao" hidden></div>
     </section>
     <nav id="rodape" class="rodape"></nav>
@@ -3290,7 +3300,7 @@ function resumoEquipe(W) {
 // Aba de feedback: perguntas, texto do relatório e envio (Google Forms, compartilhar ou copiar).
 // Nada aqui lê dados de saúde reais: só respostas digitadas e informações técnicas do aparelho/jogo.
 
-const VERSAO_JOGO = 'v1.8';
+const VERSAO_JOGO = 'v1.8.1';
 
 const PERGUNTAS = [
   { id: 'nota', tipo: 'estrelas', rot: 'Nota geral do jogo' },
@@ -3777,13 +3787,13 @@ const AV_CAMISAS = ['#e06c75', '#e5a54b', '#4f9be8', '#7fc47a', '#b57be0', '#4cc
 const AV_ESTILOS = ['Curto', 'Longo', 'Rabo de cavalo', 'Topete', 'Cacheado'];
 const AV_TONS_EMOJI = ['\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];
 
-function avatarPadrao(feminino) { return { pele: 1, cabelo: 0, estilo: feminino ? 1 : 0, camisa: 2, oculos: false, vestido: false, feminino: !!feminino }; }
+function avatarPadrao(feminino) { return { pele: 1, cabelo: 0, estilo: feminino ? 1 : 0, camisa: 2, oculos: false, vestido: false, feminino: !!feminino, bone: false, boneCor: 2 }; }
 
 /** Normaliza (saves antigos/valores fora da faixa). */
 function avatarOk(av, feminino) {
   const b = avatarPadrao(feminino), n = (v, tam, d) => (Number.isInteger(v) && v >= 0 && v < tam ? v : d);
   av = av || {};
-  return { pele: n(av.pele, AV_PELES.length, b.pele), cabelo: n(av.cabelo, AV_CABELOS.length, b.cabelo), estilo: n(av.estilo, AV_ESTILOS.length, b.estilo), camisa: n(av.camisa, AV_CAMISAS.length, b.camisa), oculos: !!av.oculos, vestido: !!av.vestido, feminino: av.feminino === undefined ? b.feminino : !!av.feminino };
+  return { pele: n(av.pele, AV_PELES.length, b.pele), cabelo: n(av.cabelo, AV_CABELOS.length, b.cabelo), estilo: n(av.estilo, AV_ESTILOS.length, b.estilo), camisa: n(av.camisa, AV_CAMISAS.length, b.camisa), oculos: !!av.oculos, vestido: !!av.vestido, feminino: av.feminino === undefined ? b.feminino : !!av.feminino, bone: !!av.bone, boneCor: n(av.boneCor, AV_CAMISAS.length, 2) };
 }
 
 /** Assinatura curta: muda quando o avatar muda (o desenho recria o boneco). */
@@ -3793,7 +3803,7 @@ function avatarSig(S, a) { return a && a.jogador && S.jogador && S.jogador.avata
 function aplicaAvatar(e, S, a) {
   if (!a || !a.jogador || !S.jogador || !S.jogador.avatar) return e;
   const av = avatarOk(S.jogador.avatar, e.feminino);
-  e.pele = AV_PELES[av.pele]; e.cabelo = AV_CABELOS[av.cabelo]; e.estilo = av.estilo; e.oculos = av.oculos; e.idoso = e.idoso && av.cabelo === 6;
+  e.pele = AV_PELES[av.pele]; e.cabelo = AV_CABELOS[av.cabelo]; e.estilo = av.estilo; e.oculos = av.oculos; e.idoso = e.idoso && av.cabelo === 6; e.bone = av.bone; e.boneCor = AV_CAMISAS[av.boneCor];
   if (a.k === 'res') { e.camisa = AV_CAMISAS[av.camisa]; e.vestido = av.vestido && e.feminino && (e.idade || 30) >= 12; }
   else { e.feminino = av.feminino; } // profissionais mantêm o uniforme do papel
   return e;
@@ -4841,10 +4851,17 @@ function criarRenderer(canvas, getEstado, hooks) {
     cabeca.scale.setScalar(hs);
     parte(gEsf, e.pele, 0.16, 0.17, 0.16, 0, 0.18, 0, cabeca);
     const cab = e.cabelo;
-    if (e.estilo === 0 || e.estilo === 3) { parte(gEsf, cab, 0.17, e.estilo === 3 ? 0.09 : 0.11, 0.17, 0, 0.27, -0.015, cabeca); parte(gCaixa, cab, 0.3, 0.1, 0.1, 0, 0.18, -0.1, cabeca); }
+    if (e.bone) { // com boné: só o cabelo que sai por baixo (nuca, lados e cacho/rabo), nada por cima
+      if (e.estilo === 1) parte(gCaixa, cab, 0.34, 0.4, 0.1, 0, 0.05, -0.11, cabeca); else parte(gCaixa, cab, 0.3, 0.1, 0.1, 0, 0.18, -0.1, cabeca);
+      if (e.estilo === 2) parte(gEsf, cab, 0.07, 0.12, 0.07, 0, 0.14, -0.2, cabeca);
+      if (e.estilo === 4) for (let n = 0; n < 6; n++) { const ang = Math.PI * (0.6 + n / 5 * 0.8); parte(gEsf, cab, 0.07, 0.07, 0.07, Math.cos(ang) * 0.14, 0.17, -Math.abs(Math.sin(ang)) * 0.13 - 0.02, cabeca); }
+      parte(gEsf, e.boneCor || '#2563eb', 0.176, 0.12, 0.176, 0, 0.29, -0.012, cabeca); parte(gCaixa, e.boneCor || '#2563eb', 0.27, 0.025, 0.15, 0, 0.3, 0.17, cabeca);
+    } else {
+        if (e.estilo === 0 || e.estilo === 3) { parte(gEsf, cab, 0.17, e.estilo === 3 ? 0.09 : 0.11, 0.17, 0, 0.27, -0.015, cabeca); parte(gCaixa, cab, 0.3, 0.1, 0.1, 0, 0.18, -0.1, cabeca); }
     if (e.estilo === 1) { parte(gEsf, cab, 0.18, 0.14, 0.18, 0, 0.26, -0.02, cabeca); parte(gCaixa, cab, 0.34, 0.4, 0.1, 0, 0.05, -0.11, cabeca); }
     if (e.estilo === 2) { parte(gEsf, cab, 0.17, 0.11, 0.17, 0, 0.27, -0.015, cabeca); parte(gEsf, cab, 0.08, 0.08, 0.08, 0, 0.38, -0.08, cabeca); parte(gCaixa, cab, 0.3, 0.12, 0.1, 0, 0.18, -0.1, cabeca); }
     if (e.estilo === 4) for (let n = 0; n < 7; n++) { const ang = (n / 7) * Math.PI * 2; parte(gEsf, cab, 0.075, 0.075, 0.075, Math.cos(ang) * 0.13, 0.28 + (n % 2) * 0.03, Math.sin(ang) * 0.12 - 0.02, cabeca); }
+    }
     if (e.papel === 'acs') { parte(gEsf, '#18a058', 0.18, 0.1, 0.18, 0, 0.27, -0.01, cabeca); parte(gCaixa, '#18a058', 0.26, 0.03, 0.14, 0, 0.24, 0.13, cabeca); }
     // rosto
     parte(gEsf, '#1f2937', 0.025, 0.03, 0.02, -0.065, 0.2, 0.15, cabeca); parte(gEsf, '#1f2937', 0.025, 0.03, 0.02, 0.065, 0.2, 0.15, cabeca);
@@ -5819,11 +5836,13 @@ function criarRenderer2D(canvas, getEstado, hooks) {
     ctx.fillStyle = e.pele; ctx.beginPath(); ctx.arc(0, cy, hr, 0, 7); ctx.fill();
     ctx.fillStyle = e.cabelo;
     const nuca = () => { if (costas) { ctx.beginPath(); ctx.arc(0, cy, hr + 0.8, 0, 7); ctx.fill(); } };
-    if (e.estilo === 3) { ctx.beginPath(); ctx.arc(0, cy - 1.5, hr + 0.6, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); nuca(); }
+    if (e.bone) nuca();
+    else if (e.estilo === 3) { ctx.beginPath(); ctx.arc(0, cy - 1.5, hr + 0.6, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); nuca(); }
     else if (e.estilo === 1) { ctx.beginPath(); ctx.arc(0, cy - 1, hr + 1, Math.PI * 0.95, Math.PI * 2.05); ctx.fill(); ctx.fillRect(-hr - 1, cy - 1, 4, hr + 5); ctx.fillRect(hr - 3, cy - 1, 4, hr + 5); if (costas) { nuca(); ctx.fillRect(-hr - 1, cy, hr * 2 + 2, hr + 4); } }
     else if (e.estilo === 2) { ctx.beginPath(); ctx.arc(0, cy - 1, hr + 0.8, Math.PI, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(0, cy - hr - 2, 4, 0, 7); ctx.fill(); nuca(); }
     else if (e.estilo === 4) { for (let n = 0; n < 7; n++) { const ang = Math.PI * (1.0 + n / 6); ctx.beginPath(); ctx.arc(Math.cos(ang) * hr * 0.95, cy - 1 + Math.sin(ang) * hr * 0.95, 3.6, 0, 7); ctx.fill(); } nuca(); }
     else { ctx.beginPath(); ctx.arc(0, cy - 1.2, hr + 0.8, Math.PI * 0.98, Math.PI * 2.02); ctx.fill(); nuca(); }
+    if (e.bone) { ctx.fillStyle = e.boneCor || '#2563eb'; ctx.beginPath(); ctx.arc(0, cy - 1.5, hr + 1.2, Math.PI, Math.PI * 2); ctx.fill(); if (!costas) ctx.fillRect(-hr - 1, cy - 2.5, hr * 2 + 5, 2.5); }
     if (e.papel === 'acs') { ctx.fillStyle = '#18a058'; ctx.beginPath(); ctx.arc(0, cy - 2, hr + 1.2, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(-hr - 1, cy - 2.5, hr * 2 + 6, 2.5); }
     if (!costas) {
       const ex = 2.6 + (1 - s) * 1.2;
@@ -6459,8 +6478,8 @@ function montaTopo() {
 }
 function montaRodape() {
   const abas = modo() === 'paciente'
-    ? [['mundo', '🗺️', 'Mundo'], ['saude', '🩺', 'Saúde'], ['diario', '📓', 'Diário'], ['feedback', '💬', 'Feedback']]
-    : [['mundo', '🗺️', 'Mundo'], ['unidade', '🏥', 'Unidade'], ['diario', '📓', 'Diário'], ['desempenho', '📊', 'Desempenho'], ['feedback', '💬', 'Feedback']];
+    ? [['mundo', '🗺️', 'Mundo'], ['saude', '🩺', 'Saúde'], ['diario', '📓', 'Diário'], ['controles', '🎮', 'Controles'], ['feedback', '💬', 'Feedback']]
+    : [['mundo', '🗺️', 'Mundo'], ['unidade', '🏥', 'Unidade'], ['diario', '📓', 'Diário'], ['desempenho', '📊', 'Desempenho'], ['controles', '🎮', 'Controles'], ['feedback', '💬', 'Feedback']];
   $('#rodape').innerHTML = `<div class="abas" style="grid-template-columns:repeat(${abas.length},1fr)">${abas.map(([id, ic, nome]) => `<button class="aba" data-act="aba" data-id="${id}"><span class="ic">${ic}</span>${nome}</button>`).join('')}</div>`;
 }
 
@@ -6672,9 +6691,52 @@ function renderVista() {
   const v = $('#vista');
   if (aba === 'mundo') return;
   const scroll = v.scrollTop;
-  const corpo = { saude: viewSaude, diario: viewDiario, unidade: viewUnidade, desempenho: viewDesempenho, feedback: viewFeedback }[aba]();
+  const corpo = { saude: viewSaude, diario: viewDiario, unidade: viewUnidade, desempenho: viewDesempenho, controles: viewControles, feedback: viewFeedback }[aba]();
   v.innerHTML = corpo + (modo() === 'paciente' && aba === 'diario' ? '' : '') + (aba === 'saude' ? '<button class="btn" style="margin-top:14px" data-act="sobre"><span>ℹ️ Sobre o jogo e avisos</span></button>' : '');
   v.scrollTop = scroll;
+}
+
+/* ---------- Controles: o que cada botão faz e o que o jogo espera do personagem ---------- */
+const CONTROLES = [
+  ['centro', '📍', 'Achar meu personagem', 'Leva a câmera de volta para você'],
+  ['girar-dir', '⟳', 'Girar a câmera', 'Vira o cenário para a direita'],
+  ['girar-esq', '⟲', 'Girar a câmera', 'Vira o cenário para a esquerda'],
+  ['paredes', '🧱', 'Paredes', 'Abaixa ou recorta as paredes para ver dentro'],
+  ['telhados', '🏠', 'Telhados', 'Mostra ou esconde os telhados'],
+  ['trocar-personagem', '👥', 'Trocar de personagem', 'Cada personagem tem a sua própria vida'],
+  ['painel', '🔽', 'Barra de ações', 'Esconde ou mostra o cartão com as ações'],
+  ['som', '🔊', 'Som e vibração', 'Liga ou desliga o som'],
+  ['zoom-mais', '➕', 'Aproximar', 'Chega mais perto'],
+  ['zoom-menos', '➖', 'Afastar', 'Vê o mapa de mais longe'],
+];
+function esperadoDoPersonagem() {
+  if (modo() === 'paciente') {
+    const p = minhaPessoa();
+    return { titulo: `O que se espera de ${esc(((S.jogador.nomeAvatar || '').trim() || p.nome))}`, itens: [
+      'Cuidar das necessidades do dia: comer, dormir, tomar banho, mover o corpo e descansar a cabeça.',
+      'Criar bons hábitos: caminhar, comer bem, não fumar e controlar o estresse. São eles que decidem a saúde ao longo dos meses.',
+      'Reparar nos sintomas e procurar a unidade de saúde (🎬 Fazer algo → Ir à unidade) quando algo aparecer.',
+      'Se houver diagnóstico, tomar o remédio todo dia e voltar às consultas. Faltando remédio na unidade, buscar na farmácia.',
+      'Conversar com a equipe quando ela visitar, e usar o Diário para entender o que aconteceu.',
+      'Com o tempo, novas ações são liberadas: repita as básicas até virarem rotina.',
+    ] };
+  }
+  const r = cfg.papeis[papel()];
+  const comum = ['Cumprir os afazeres do dia (🎬 Fazer algo → Afazeres do dia) e atender quem chega.', 'Acompanhar o Diário e a aba de desempenho para ver o que já foi praticado e o que falta.'];
+  return { titulo: `O que se espera como ${r.nome.toLowerCase()}`, itens: [r.resumo, ...(r.competencias || []), ...comum, ...r.desafios.map((d) => `Desafio: ${d}`)] };
+}
+function viewControles() {
+  const e = esperadoDoPersonagem();
+  return `<h2 class="secao">🎯 ${e.titulo}</h2><div class="card"><ul class="lista">${e.itens.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>
+    <h2 class="secao">🎬 Fazer algo</h2>
+    <p class="dica-t">É o botão principal do mapa: você diz o que quer e o personagem escolhe o móvel e o caminho.</p>
+    <button class="btn primario" data-act="ctl-acoes"><span>🎬 Abrir o menu de ações</span></button>
+    <h2 class="secao">🕹️ Botões do mapa</h2>
+    <div class="ctl-grade">${CONTROLES.map(([a, ic, nome, dica]) => `<button class="btn" data-act="ctl" data-id="${a}"><span class="ic">${ic}</span><span>${esc(nome)}<small>${esc(dica)}</small></span></button>`).join('')}
+      <button class="btn" data-act="abrir-avatar"><span class="ic">🎨</span><span>Meu avatar<small>Aparência, boné e nome</small></span></button>
+      <button class="btn" data-act="abrir-demos"><span class="ic">🎥</span><span>Demonstrações<small>Técnicas em primeira pessoa</small></span></button></div>
+    <h2 class="secao">⏱️ Tempo</h2><p class="dica-t">No topo do mapa: ⏸ pausa, 1× 3× 8× aceleram, ☀ pula até o dia seguinte e 📅 pula o mês. O expediente (7h–17h) passa mais devagar.</p>
+    <h2 class="secao">⌨️ No computador</h2><p class="dica-t">Setas ou WASD movem a câmera · + e − dão zoom · Q e E giram · H esconde a barra · C centraliza.</p>`;
 }
 
 /* ---------- Feedback ---------- */
@@ -6972,7 +7034,7 @@ function previaAvatar(av, prof) {
     [0, 1, 2, 3, 4, 5, 6].map((n) => `<circle cx="${34 + n * 8.7}" cy="${24 - Math.sin(n / 6 * Math.PI) * 6 + 12}" r="9" fill="${cabelo}"/>`).join(''),
   ];
   const vest = av.vestido && !prof ? `<path d="M34 96 L86 96 L96 150 L24 150Z" fill="${camisa}"/>` : '';
-  return `<svg viewBox="0 0 120 160" width="120" height="160" role="img" aria-label="Prévia do avatar"><rect x="30" y="92" width="60" height="62" rx="14" fill="${camisa}"/>${vest}${prof ? '<rect x="52" y="96" width="16" height="40" fill="#fff" opacity=".85"/>' : ''}<rect x="52" y="78" width="16" height="18" fill="${pele}"/><ellipse cx="60" cy="52" rx="26" ry="28" fill="${pele}"/>${estilos[av.estilo]}<circle cx="50" cy="54" r="2.6" fill="#2a1b12"/><circle cx="70" cy="54" r="2.6" fill="#2a1b12"/><path d="M52 66 Q60 72 68 66" stroke="#7a3b32" stroke-width="2.4" fill="none" stroke-linecap="round"/>${av.oculos ? '<g fill="none" stroke="#2a2a2a" stroke-width="2"><circle cx="50" cy="54" r="8"/><circle cx="70" cy="54" r="8"/><path d="M58 54 H62"/></g>' : ''}</svg>`;
+  return `<svg viewBox="0 0 120 160" width="120" height="160" role="img" aria-label="Prévia do avatar"><rect x="30" y="92" width="60" height="62" rx="14" fill="${camisa}"/>${vest}${prof ? '<rect x="52" y="96" width="16" height="40" fill="#fff" opacity=".85"/>' : ''}<rect x="52" y="78" width="16" height="18" fill="${pele}"/><ellipse cx="60" cy="52" rx="26" ry="28" fill="${pele}"/>${av.bone ? `<path d="M30 52 L30 62 Q35 60 37 50Z M90 52 L90 62 Q85 60 83 50Z" fill="${cabelo}"/>` : estilos[av.estilo]}<circle cx="50" cy="54" r="2.6" fill="#2a1b12"/><circle cx="70" cy="54" r="2.6" fill="#2a1b12"/><path d="M52 66 Q60 72 68 66" stroke="#7a3b32" stroke-width="2.4" fill="none" stroke-linecap="round"/>${av.bone ? `<path d="M31 42 Q31 12 60 12 Q89 12 89 42 Q60 34 31 42Z" fill="${AV_CAMISAS[av.boneCor]}"/><ellipse cx="60" cy="41" rx="33" ry="5" fill="${AV_CAMISAS[av.boneCor]}" opacity=".9"/>` : ''}${av.oculos ? '<g fill="none" stroke="#2a2a2a" stroke-width="2"><circle cx="50" cy="54" r="8"/><circle cx="70" cy="54" r="8"/><path d="M58 54 H62"/></g>' : ''}</svg>`;
 }
 function folhaAvatar() {
   const prof = S.jogador.modo !== 'paciente', av = avatarAtual();
@@ -6991,8 +7053,10 @@ function folhaAvatar() {
     ${prof ? '' : `<h2 class="secao">Cor da camisa</h2>${sw('camisa', AV_CAMISAS, av.camisa)}`}
     <h2 class="secao">Detalhes</h2><div class="c-btns" style="grid-template-columns:repeat(2,1fr)">
       <button class="btn peq ${av.oculos ? 'primario' : ''}" data-act="avatar-set" data-k="oculos">👓 Óculos</button>
+      <button class="btn peq ${av.bone ? 'primario' : ''}" data-act="avatar-set" data-k="bone">🧢 Boné</button>
       ${prof ? '<span></span>' : (minhaPessoa().sexo === 'F' && minhaPessoa().idade >= 12 ? `<button class="btn peq ${av.vestido ? 'primario' : ''}" data-act="avatar-set" data-k="vestido">👗 Vestido</button>` : '<span></span>')}
     </div>
+    ${av.bone ? `<h2 class="secao">Cor do boné</h2>${sw('boneCor', AV_CAMISAS, av.boneCor)}` : ''}
     <button class="btn primario" style="margin-top:14px" data-act="avatar-ok"><span>✔ Salvar e jogar</span></button>
     ${S.jogador.avatarFeito ? '' : '<button class="btn" style="margin-top:6px" data-act="avatar-pular"><span>Pular (usar a aparência padrão)</span></button>'}`;
 }
@@ -7052,7 +7116,7 @@ function folhaDemos() {
 
 function folhaSobre() {
   return `<div class="folha-topo"><h2>Sobre</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>
-    <div class="card"><p>Saudedavida - SV · protótipo v1.8 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
+    <div class="card"><p>Saudedavida - SV · protótipo v1.8.1 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
     <p class="dica-t">Fora do escopo: óbitos, gestação, puericultura, vacinação, outras doenças e papéis de gestão.</p></div>
     <p class="aviso">Jogo educativo. Não substitui avaliação, diagnóstico ou tratamento por profissionais de saúde.</p>
     <div class="card" style="margin-top:10px"><p>Gráficos: <b>${R && R.modo === '3d' ? '3D' : '2D simples'}</b>${R && R.motivo ? ' <span class="dica-t">(' + R.motivo + ')</span>' : ''}</p>
@@ -7261,6 +7325,8 @@ document.addEventListener('click', (ev) => {
       R.girar(act === 'girar-dir' ? -1 : 1); break;
     case 'paredes': { const b = R.alternaParedes(); toast(b ? 'Paredes abaixadas' : 'Paredes recortadas', true); break; }
     case 'telhados': { telhadosOn = !telhadosOn; if (R.telhados) R.telhados(telhadosOn); toast(telhadosOn ? '🏠 Telhados ligados' : '🏠 Telhados desligados'); try { localStorage.setItem('saude-sim-telhados', telhadosOn ? '1' : '0'); } catch (e) { /* ok */ } break; }
+    case 'ctl': { const alvo = document.querySelector(`.ferr [data-act="${id}"]`); if (alvo) { mostraAba('mundo'); alvo.click(); } break; }
+    case 'ctl-acoes': mostraAba('mundo'); abrirFolha({ tipo: 'acoes' }); break;
     case 'centro': { S.jogador.seguir = true; const a = meuAgente(); R.seguirAlvo(a.x, a.y, 1); break; }
     case 'fechar': fecharFolha(); break;
     case 'menu-fechar': fecharFolha(); break;
@@ -7332,7 +7398,7 @@ document.addEventListener('click', (ev) => {
     case 'abrir-fontes': abrirFolha({ tipo: 'fontes', volta: folha }); break;
     case 'abrir-demos': abrirFolha({ tipo: 'demos', volta: folha }); break;
     case 'abrir-avatar': abrirFolha({ tipo: 'avatar', volta: folha && folha.tipo !== 'avatar' ? folha : null }); break;
-    case 'avatar-set': { const av = avatarAtual(); const k = el.dataset.k, v = el.dataset.v; if (k === 'oculos' || k === 'vestido') av[k] = !av[k]; else if (k === 'feminino') av.feminino = v === '1'; else av[k] = Number(v); S.jogador.avatar = av; salvar(); assinaturaCartao = ''; renderFolha(); break; }
+    case 'avatar-set': { const av = avatarAtual(); const k = el.dataset.k, v = el.dataset.v; if (k === 'oculos' || k === 'vestido' || k === 'bone') av[k] = !av[k]; else if (k === 'feminino') av.feminino = v === '1'; else av[k] = Number(v); S.jogador.avatar = av; salvar(); assinaturaCartao = ''; renderFolha(); break; }
     case 'avatar-ok': { S.jogador.avatarFeito = true; if (!S.jogador.avatar) S.jogador.avatar = avatarAtual(); salvar(); assinaturaCartao = ''; fecharFolha(); montaTopo(); toast('Avatar salvo!', true); break; }
     case 'avatar-pular': S.jogador.avatarFeito = true; fecharFolha(); break;
     default: break;

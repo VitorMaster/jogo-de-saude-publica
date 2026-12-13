@@ -1010,10 +1010,17 @@ export function criarRenderer(canvas, getEstado, hooks) {
     cabeca.scale.setScalar(hs);
     parte(gEsf, e.pele, 0.16, 0.17, 0.16, 0, 0.18, 0, cabeca);
     const cab = e.cabelo;
-    if (e.estilo === 0 || e.estilo === 3) { parte(gEsf, cab, 0.17, e.estilo === 3 ? 0.09 : 0.11, 0.17, 0, 0.27, -0.015, cabeca); parte(gCaixa, cab, 0.3, 0.1, 0.1, 0, 0.18, -0.1, cabeca); }
+    if (e.bone) { // com boné: só o cabelo que sai por baixo (nuca, lados e cacho/rabo), nada por cima
+      if (e.estilo === 1) parte(gCaixa, cab, 0.34, 0.4, 0.1, 0, 0.05, -0.11, cabeca); else parte(gCaixa, cab, 0.3, 0.1, 0.1, 0, 0.18, -0.1, cabeca);
+      if (e.estilo === 2) parte(gEsf, cab, 0.07, 0.12, 0.07, 0, 0.14, -0.2, cabeca);
+      if (e.estilo === 4) for (let n = 0; n < 6; n++) { const ang = Math.PI * (0.6 + n / 5 * 0.8); parte(gEsf, cab, 0.07, 0.07, 0.07, Math.cos(ang) * 0.14, 0.17, -Math.abs(Math.sin(ang)) * 0.13 - 0.02, cabeca); }
+      parte(gEsf, e.boneCor || '#2563eb', 0.176, 0.12, 0.176, 0, 0.29, -0.012, cabeca); parte(gCaixa, e.boneCor || '#2563eb', 0.27, 0.025, 0.15, 0, 0.3, 0.17, cabeca);
+    } else {
+        if (e.estilo === 0 || e.estilo === 3) { parte(gEsf, cab, 0.17, e.estilo === 3 ? 0.09 : 0.11, 0.17, 0, 0.27, -0.015, cabeca); parte(gCaixa, cab, 0.3, 0.1, 0.1, 0, 0.18, -0.1, cabeca); }
     if (e.estilo === 1) { parte(gEsf, cab, 0.18, 0.14, 0.18, 0, 0.26, -0.02, cabeca); parte(gCaixa, cab, 0.34, 0.4, 0.1, 0, 0.05, -0.11, cabeca); }
     if (e.estilo === 2) { parte(gEsf, cab, 0.17, 0.11, 0.17, 0, 0.27, -0.015, cabeca); parte(gEsf, cab, 0.08, 0.08, 0.08, 0, 0.38, -0.08, cabeca); parte(gCaixa, cab, 0.3, 0.12, 0.1, 0, 0.18, -0.1, cabeca); }
     if (e.estilo === 4) for (let n = 0; n < 7; n++) { const ang = (n / 7) * Math.PI * 2; parte(gEsf, cab, 0.075, 0.075, 0.075, Math.cos(ang) * 0.13, 0.28 + (n % 2) * 0.03, Math.sin(ang) * 0.12 - 0.02, cabeca); }
+    }
     if (e.papel === 'acs') { parte(gEsf, '#18a058', 0.18, 0.1, 0.18, 0, 0.27, -0.01, cabeca); parte(gCaixa, '#18a058', 0.26, 0.03, 0.14, 0, 0.24, 0.13, cabeca); }
     // rosto
     parte(gEsf, '#1f2937', 0.025, 0.03, 0.02, -0.065, 0.2, 0.15, cabeca); parte(gEsf, '#1f2937', 0.025, 0.03, 0.02, 0.065, 0.2, 0.15, cabeca);

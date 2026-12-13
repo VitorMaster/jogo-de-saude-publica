@@ -5,13 +5,13 @@ export const AV_CAMISAS = ['#e06c75', '#e5a54b', '#4f9be8', '#7fc47a', '#b57be0'
 export const AV_ESTILOS = ['Curto', 'Longo', 'Rabo de cavalo', 'Topete', 'Cacheado'];
 export const AV_TONS_EMOJI = ['\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];
 
-export function avatarPadrao(feminino) { return { pele: 1, cabelo: 0, estilo: feminino ? 1 : 0, camisa: 2, oculos: false, vestido: false, feminino: !!feminino }; }
+export function avatarPadrao(feminino) { return { pele: 1, cabelo: 0, estilo: feminino ? 1 : 0, camisa: 2, oculos: false, vestido: false, feminino: !!feminino, bone: false, boneCor: 2 }; }
 
 /** Normaliza (saves antigos/valores fora da faixa). */
 export function avatarOk(av, feminino) {
   const b = avatarPadrao(feminino), n = (v, tam, d) => (Number.isInteger(v) && v >= 0 && v < tam ? v : d);
   av = av || {};
-  return { pele: n(av.pele, AV_PELES.length, b.pele), cabelo: n(av.cabelo, AV_CABELOS.length, b.cabelo), estilo: n(av.estilo, AV_ESTILOS.length, b.estilo), camisa: n(av.camisa, AV_CAMISAS.length, b.camisa), oculos: !!av.oculos, vestido: !!av.vestido, feminino: av.feminino === undefined ? b.feminino : !!av.feminino };
+  return { pele: n(av.pele, AV_PELES.length, b.pele), cabelo: n(av.cabelo, AV_CABELOS.length, b.cabelo), estilo: n(av.estilo, AV_ESTILOS.length, b.estilo), camisa: n(av.camisa, AV_CAMISAS.length, b.camisa), oculos: !!av.oculos, vestido: !!av.vestido, feminino: av.feminino === undefined ? b.feminino : !!av.feminino, bone: !!av.bone, boneCor: n(av.boneCor, AV_CAMISAS.length, 2) };
 }
 
 /** Assinatura curta: muda quando o avatar muda (o desenho recria o boneco). */
@@ -21,7 +21,7 @@ export function avatarSig(S, a) { return a && a.jogador && S.jogador && S.jogado
 export function aplicaAvatar(e, S, a) {
   if (!a || !a.jogador || !S.jogador || !S.jogador.avatar) return e;
   const av = avatarOk(S.jogador.avatar, e.feminino);
-  e.pele = AV_PELES[av.pele]; e.cabelo = AV_CABELOS[av.cabelo]; e.estilo = av.estilo; e.oculos = av.oculos; e.idoso = e.idoso && av.cabelo === 6;
+  e.pele = AV_PELES[av.pele]; e.cabelo = AV_CABELOS[av.cabelo]; e.estilo = av.estilo; e.oculos = av.oculos; e.idoso = e.idoso && av.cabelo === 6; e.bone = av.bone; e.boneCor = AV_CAMISAS[av.boneCor];
   if (a.k === 'res') { e.camisa = AV_CAMISAS[av.camisa]; e.vestido = av.vestido && e.feminino && (e.idade || 30) >= 12; }
   else { e.feminino = av.feminino; } // profissionais mantêm o uniforme do papel
   return e;

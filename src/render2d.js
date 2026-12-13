@@ -471,11 +471,13 @@ export function criarRenderer2D(canvas, getEstado, hooks) {
     ctx.fillStyle = e.pele; ctx.beginPath(); ctx.arc(0, cy, hr, 0, 7); ctx.fill();
     ctx.fillStyle = e.cabelo;
     const nuca = () => { if (costas) { ctx.beginPath(); ctx.arc(0, cy, hr + 0.8, 0, 7); ctx.fill(); } };
-    if (e.estilo === 3) { ctx.beginPath(); ctx.arc(0, cy - 1.5, hr + 0.6, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); nuca(); }
+    if (e.bone) nuca();
+    else if (e.estilo === 3) { ctx.beginPath(); ctx.arc(0, cy - 1.5, hr + 0.6, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); nuca(); }
     else if (e.estilo === 1) { ctx.beginPath(); ctx.arc(0, cy - 1, hr + 1, Math.PI * 0.95, Math.PI * 2.05); ctx.fill(); ctx.fillRect(-hr - 1, cy - 1, 4, hr + 5); ctx.fillRect(hr - 3, cy - 1, 4, hr + 5); if (costas) { nuca(); ctx.fillRect(-hr - 1, cy, hr * 2 + 2, hr + 4); } }
     else if (e.estilo === 2) { ctx.beginPath(); ctx.arc(0, cy - 1, hr + 0.8, Math.PI, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(0, cy - hr - 2, 4, 0, 7); ctx.fill(); nuca(); }
     else if (e.estilo === 4) { for (let n = 0; n < 7; n++) { const ang = Math.PI * (1.0 + n / 6); ctx.beginPath(); ctx.arc(Math.cos(ang) * hr * 0.95, cy - 1 + Math.sin(ang) * hr * 0.95, 3.6, 0, 7); ctx.fill(); } nuca(); }
     else { ctx.beginPath(); ctx.arc(0, cy - 1.2, hr + 0.8, Math.PI * 0.98, Math.PI * 2.02); ctx.fill(); nuca(); }
+    if (e.bone) { ctx.fillStyle = e.boneCor || '#2563eb'; ctx.beginPath(); ctx.arc(0, cy - 1.5, hr + 1.2, Math.PI, Math.PI * 2); ctx.fill(); if (!costas) ctx.fillRect(-hr - 1, cy - 2.5, hr * 2 + 5, 2.5); }
     if (e.papel === 'acs') { ctx.fillStyle = '#18a058'; ctx.beginPath(); ctx.arc(0, cy - 2, hr + 1.2, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(-hr - 1, cy - 2.5, hr * 2 + 6, 2.5); }
     if (!costas) {
       const ex = 2.6 + (1 - s) * 1.2;

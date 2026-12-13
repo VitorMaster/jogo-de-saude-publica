@@ -183,8 +183,8 @@ function montaTopo() {
 }
 function montaRodape() {
   const abas = modo() === 'paciente'
-    ? [['mundo', '🗺️', 'Mundo'], ['saude', '🩺', 'Saúde'], ['diario', '📓', 'Diário'], ['feedback', '💬', 'Feedback']]
-    : [['mundo', '🗺️', 'Mundo'], ['unidade', '🏥', 'Unidade'], ['diario', '📓', 'Diário'], ['desempenho', '📊', 'Desempenho'], ['feedback', '💬', 'Feedback']];
+    ? [['mundo', '🗺️', 'Mundo'], ['saude', '🩺', 'Saúde'], ['diario', '📓', 'Diário'], ['controles', '🎮', 'Controles'], ['feedback', '💬', 'Feedback']]
+    : [['mundo', '🗺️', 'Mundo'], ['unidade', '🏥', 'Unidade'], ['diario', '📓', 'Diário'], ['desempenho', '📊', 'Desempenho'], ['controles', '🎮', 'Controles'], ['feedback', '💬', 'Feedback']];
   $('#rodape').innerHTML = `<div class="abas" style="grid-template-columns:repeat(${abas.length},1fr)">${abas.map(([id, ic, nome]) => `<button class="aba" data-act="aba" data-id="${id}"><span class="ic">${ic}</span>${nome}</button>`).join('')}</div>`;
 }
 
@@ -396,9 +396,52 @@ function renderVista() {
   const v = $('#vista');
   if (aba === 'mundo') return;
   const scroll = v.scrollTop;
-  const corpo = { saude: viewSaude, diario: viewDiario, unidade: viewUnidade, desempenho: viewDesempenho, feedback: viewFeedback }[aba]();
+  const corpo = { saude: viewSaude, diario: viewDiario, unidade: viewUnidade, desempenho: viewDesempenho, controles: viewControles, feedback: viewFeedback }[aba]();
   v.innerHTML = corpo + (modo() === 'paciente' && aba === 'diario' ? '' : '') + (aba === 'saude' ? '<button class="btn" style="margin-top:14px" data-act="sobre"><span>ℹ️ Sobre o jogo e avisos</span></button>' : '');
   v.scrollTop = scroll;
+}
+
+/* ---------- Controles: o que cada botão faz e o que o jogo espera do personagem ---------- */
+const CONTROLES = [
+  ['centro', '📍', 'Achar meu personagem', 'Leva a câmera de volta para você'],
+  ['girar-dir', '⟳', 'Girar a câmera', 'Vira o cenário para a direita'],
+  ['girar-esq', '⟲', 'Girar a câmera', 'Vira o cenário para a esquerda'],
+  ['paredes', '🧱', 'Paredes', 'Abaixa ou recorta as paredes para ver dentro'],
+  ['telhados', '🏠', 'Telhados', 'Mostra ou esconde os telhados'],
+  ['trocar-personagem', '👥', 'Trocar de personagem', 'Cada personagem tem a sua própria vida'],
+  ['painel', '🔽', 'Barra de ações', 'Esconde ou mostra o cartão com as ações'],
+  ['som', '🔊', 'Som e vibração', 'Liga ou desliga o som'],
+  ['zoom-mais', '➕', 'Aproximar', 'Chega mais perto'],
+  ['zoom-menos', '➖', 'Afastar', 'Vê o mapa de mais longe'],
+];
+function esperadoDoPersonagem() {
+  if (modo() === 'paciente') {
+    const p = minhaPessoa();
+    return { titulo: `O que se espera de ${esc(((S.jogador.nomeAvatar || '').trim() || p.nome))}`, itens: [
+      'Cuidar das necessidades do dia: comer, dormir, tomar banho, mover o corpo e descansar a cabeça.',
+      'Criar bons hábitos: caminhar, comer bem, não fumar e controlar o estresse. São eles que decidem a saúde ao longo dos meses.',
+      'Reparar nos sintomas e procurar a unidade de saúde (🎬 Fazer algo → Ir à unidade) quando algo aparecer.',
+      'Se houver diagnóstico, tomar o remédio todo dia e voltar às consultas. Faltando remédio na unidade, buscar na farmácia.',
+      'Conversar com a equipe quando ela visitar, e usar o Diário para entender o que aconteceu.',
+      'Com o tempo, novas ações são liberadas: repita as básicas até virarem rotina.',
+    ] };
+  }
+  const r = cfg.papeis[papel()];
+  const comum = ['Cumprir os afazeres do dia (🎬 Fazer algo → Afazeres do dia) e atender quem chega.', 'Acompanhar o Diário e a aba de desempenho para ver o que já foi praticado e o que falta.'];
+  return { titulo: `O que se espera como ${r.nome.toLowerCase()}`, itens: [r.resumo, ...(r.competencias || []), ...comum, ...r.desafios.map((d) => `Desafio: ${d}`)] };
+}
+function viewControles() {
+  const e = esperadoDoPersonagem();
+  return `<h2 class="secao">🎯 ${e.titulo}</h2><div class="card"><ul class="lista">${e.itens.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>
+    <h2 class="secao">🎬 Fazer algo</h2>
+    <p class="dica-t">É o botão principal do mapa: você diz o que quer e o personagem escolhe o móvel e o caminho.</p>
+    <button class="btn primario" data-act="ctl-acoes"><span>🎬 Abrir o menu de ações</span></button>
+    <h2 class="secao">🕹️ Botões do mapa</h2>
+    <div class="ctl-grade">${CONTROLES.map(([a, ic, nome, dica]) => `<button class="btn" data-act="ctl" data-id="${a}"><span class="ic">${ic}</span><span>${esc(nome)}<small>${esc(dica)}</small></span></button>`).join('')}
+      <button class="btn" data-act="abrir-avatar"><span class="ic">🎨</span><span>Meu avatar<small>Aparência, boné e nome</small></span></button>
+      <button class="btn" data-act="abrir-demos"><span class="ic">🎥</span><span>Demonstrações<small>Técnicas em primeira pessoa</small></span></button></div>
+    <h2 class="secao">⏱️ Tempo</h2><p class="dica-t">No topo do mapa: ⏸ pausa, 1× 3× 8× aceleram, ☀ pula até o dia seguinte e 📅 pula o mês. O expediente (7h–17h) passa mais devagar.</p>
+    <h2 class="secao">⌨️ No computador</h2><p class="dica-t">Setas ou WASD movem a câmera · + e − dão zoom · Q e E giram · H esconde a barra · C centraliza.</p>`;
 }
 
 /* ---------- Feedback ---------- */
@@ -696,7 +739,7 @@ function previaAvatar(av, prof) {
     [0, 1, 2, 3, 4, 5, 6].map((n) => `<circle cx="${34 + n * 8.7}" cy="${24 - Math.sin(n / 6 * Math.PI) * 6 + 12}" r="9" fill="${cabelo}"/>`).join(''),
   ];
   const vest = av.vestido && !prof ? `<path d="M34 96 L86 96 L96 150 L24 150Z" fill="${camisa}"/>` : '';
-  return `<svg viewBox="0 0 120 160" width="120" height="160" role="img" aria-label="Prévia do avatar"><rect x="30" y="92" width="60" height="62" rx="14" fill="${camisa}"/>${vest}${prof ? '<rect x="52" y="96" width="16" height="40" fill="#fff" opacity=".85"/>' : ''}<rect x="52" y="78" width="16" height="18" fill="${pele}"/><ellipse cx="60" cy="52" rx="26" ry="28" fill="${pele}"/>${estilos[av.estilo]}<circle cx="50" cy="54" r="2.6" fill="#2a1b12"/><circle cx="70" cy="54" r="2.6" fill="#2a1b12"/><path d="M52 66 Q60 72 68 66" stroke="#7a3b32" stroke-width="2.4" fill="none" stroke-linecap="round"/>${av.oculos ? '<g fill="none" stroke="#2a2a2a" stroke-width="2"><circle cx="50" cy="54" r="8"/><circle cx="70" cy="54" r="8"/><path d="M58 54 H62"/></g>' : ''}</svg>`;
+  return `<svg viewBox="0 0 120 160" width="120" height="160" role="img" aria-label="Prévia do avatar"><rect x="30" y="92" width="60" height="62" rx="14" fill="${camisa}"/>${vest}${prof ? '<rect x="52" y="96" width="16" height="40" fill="#fff" opacity=".85"/>' : ''}<rect x="52" y="78" width="16" height="18" fill="${pele}"/><ellipse cx="60" cy="52" rx="26" ry="28" fill="${pele}"/>${av.bone ? `<path d="M30 52 L30 62 Q35 60 37 50Z M90 52 L90 62 Q85 60 83 50Z" fill="${cabelo}"/>` : estilos[av.estilo]}<circle cx="50" cy="54" r="2.6" fill="#2a1b12"/><circle cx="70" cy="54" r="2.6" fill="#2a1b12"/><path d="M52 66 Q60 72 68 66" stroke="#7a3b32" stroke-width="2.4" fill="none" stroke-linecap="round"/>${av.bone ? `<path d="M31 42 Q31 12 60 12 Q89 12 89 42 Q60 34 31 42Z" fill="${AV_CAMISAS[av.boneCor]}"/><ellipse cx="60" cy="41" rx="33" ry="5" fill="${AV_CAMISAS[av.boneCor]}" opacity=".9"/>` : ''}${av.oculos ? '<g fill="none" stroke="#2a2a2a" stroke-width="2"><circle cx="50" cy="54" r="8"/><circle cx="70" cy="54" r="8"/><path d="M58 54 H62"/></g>' : ''}</svg>`;
 }
 function folhaAvatar() {
   const prof = S.jogador.modo !== 'paciente', av = avatarAtual();
@@ -715,8 +758,10 @@ function folhaAvatar() {
     ${prof ? '' : `<h2 class="secao">Cor da camisa</h2>${sw('camisa', AV_CAMISAS, av.camisa)}`}
     <h2 class="secao">Detalhes</h2><div class="c-btns" style="grid-template-columns:repeat(2,1fr)">
       <button class="btn peq ${av.oculos ? 'primario' : ''}" data-act="avatar-set" data-k="oculos">👓 Óculos</button>
+      <button class="btn peq ${av.bone ? 'primario' : ''}" data-act="avatar-set" data-k="bone">🧢 Boné</button>
       ${prof ? '<span></span>' : (minhaPessoa().sexo === 'F' && minhaPessoa().idade >= 12 ? `<button class="btn peq ${av.vestido ? 'primario' : ''}" data-act="avatar-set" data-k="vestido">👗 Vestido</button>` : '<span></span>')}
     </div>
+    ${av.bone ? `<h2 class="secao">Cor do boné</h2>${sw('boneCor', AV_CAMISAS, av.boneCor)}` : ''}
     <button class="btn primario" style="margin-top:14px" data-act="avatar-ok"><span>✔ Salvar e jogar</span></button>
     ${S.jogador.avatarFeito ? '' : '<button class="btn" style="margin-top:6px" data-act="avatar-pular"><span>Pular (usar a aparência padrão)</span></button>'}`;
 }
@@ -776,7 +821,7 @@ function folhaDemos() {
 
 function folhaSobre() {
   return `<div class="folha-topo"><h2>Sobre</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>
-    <div class="card"><p>Saudedavida - SV · protótipo v1.8 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
+    <div class="card"><p>Saudedavida - SV · protótipo v1.8.1 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
     <p class="dica-t">Fora do escopo: óbitos, gestação, puericultura, vacinação, outras doenças e papéis de gestão.</p></div>
     <p class="aviso">Jogo educativo. Não substitui avaliação, diagnóstico ou tratamento por profissionais de saúde.</p>
     <div class="card" style="margin-top:10px"><p>Gráficos: <b>${R && R.modo === '3d' ? '3D' : '2D simples'}</b>${R && R.motivo ? ' <span class="dica-t">(' + R.motivo + ')</span>' : ''}</p>
@@ -985,6 +1030,8 @@ document.addEventListener('click', (ev) => {
       R.girar(act === 'girar-dir' ? -1 : 1); break;
     case 'paredes': { const b = R.alternaParedes(); toast(b ? 'Paredes abaixadas' : 'Paredes recortadas', true); break; }
     case 'telhados': { telhadosOn = !telhadosOn; if (R.telhados) R.telhados(telhadosOn); toast(telhadosOn ? '🏠 Telhados ligados' : '🏠 Telhados desligados'); try { localStorage.setItem('saude-sim-telhados', telhadosOn ? '1' : '0'); } catch (e) { /* ok */ } break; }
+    case 'ctl': { const alvo = document.querySelector(`.ferr [data-act="${id}"]`); if (alvo) { mostraAba('mundo'); alvo.click(); } break; }
+    case 'ctl-acoes': mostraAba('mundo'); abrirFolha({ tipo: 'acoes' }); break;
     case 'centro': { S.jogador.seguir = true; const a = meuAgente(); R.seguirAlvo(a.x, a.y, 1); break; }
     case 'fechar': fecharFolha(); break;
     case 'menu-fechar': fecharFolha(); break;
@@ -1056,7 +1103,7 @@ document.addEventListener('click', (ev) => {
     case 'abrir-fontes': abrirFolha({ tipo: 'fontes', volta: folha }); break;
     case 'abrir-demos': abrirFolha({ tipo: 'demos', volta: folha }); break;
     case 'abrir-avatar': abrirFolha({ tipo: 'avatar', volta: folha && folha.tipo !== 'avatar' ? folha : null }); break;
-    case 'avatar-set': { const av = avatarAtual(); const k = el.dataset.k, v = el.dataset.v; if (k === 'oculos' || k === 'vestido') av[k] = !av[k]; else if (k === 'feminino') av.feminino = v === '1'; else av[k] = Number(v); S.jogador.avatar = av; salvar(); assinaturaCartao = ''; renderFolha(); break; }
+    case 'avatar-set': { const av = avatarAtual(); const k = el.dataset.k, v = el.dataset.v; if (k === 'oculos' || k === 'vestido' || k === 'bone') av[k] = !av[k]; else if (k === 'feminino') av.feminino = v === '1'; else av[k] = Number(v); S.jogador.avatar = av; salvar(); assinaturaCartao = ''; renderFolha(); break; }
     case 'avatar-ok': { S.jogador.avatarFeito = true; if (!S.jogador.avatar) S.jogador.avatar = avatarAtual(); salvar(); assinaturaCartao = ''; fecharFolha(); montaTopo(); toast('Avatar salvo!', true); break; }
     case 'avatar-pular': S.jogador.avatarFeito = true; fecharFolha(); break;
     default: break;
