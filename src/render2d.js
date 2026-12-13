@@ -3,7 +3,7 @@
 // partículas, iluminação de dia/noite e câmera por toque. Nenhuma regra de jogo mora aqui.
 import { achaPessoa } from './engine.js';
 import { minutoDoDia, bolhaDe, ubsAberta, ACOES_INFO } from './mundo.js';
-import { aplicaAvatar, avatarSig } from './avatar.js';
+import { aplicaAvatar, avatarSig, nomeAvatarDe } from './avatar.js';
 
 // Compatibilidade: navegadores de celular mais antigos não têm roundRect.
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -839,7 +839,7 @@ export function criarRenderer2D(canvas, getEstado, hooks) {
       const b = bolhaDe(W, S, a);
       if (selecionado === a.id) {
         plumbob(st.sx, topo - 10, agora);
-        const nome = a.k === 'res' ? achaPessoa(S, a.pid).nome : { medico: 'Médico(a)', tecnico: 'Técnico(a)', acs: 'Agente comunitário', cuidador: 'Cuidador(a)' }[a.papel];
+        const nome = nomeAvatarDe(S, a) || (a.k === 'res' ? achaPessoa(S, a.pid).nome : { medico: 'Médico(a)', tecnico: 'Técnico(a)', acs: 'Agente comunitário', cuidador: 'Cuidador(a)' }[a.papel]);
         ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const larg = ctx.measureText(nome).width + 14;
         rr(ctx, st.sx - larg / 2, topo - 42, larg, 17, 8.5, '#0f766e'); ctx.fillStyle = '#fff'; ctx.fillText(nome, st.sx, topo - 33);
@@ -931,6 +931,7 @@ export function criarRenderer2D(canvas, getEstado, hooks) {
     paraTela(tx, ty, z = 0) { const [sx, sy] = proj(tx + 0.5, ty + 0.5, z); return [(sx - cam.x) * cam.z + largura / 2, (sy - cam.y) * cam.z + altura / 2]; },
     marcar(x, y) { marcador = x === null ? null : { x, y }; },
     seguirAlvo(tx, ty, k = 0.12) { const [sx, sy] = proj(tx + 0.5, ty + 0.5); cam.x += (sx - cam.x) * k; cam.y += (sy - 10 - cam.y) * k; limitaCamera(); },
+    telhados() { return false; }, // plano B 2D: sem telhados
     alternaParedes() { paredesBaixas = !paredesBaixas; return paredesBaixas; },
     zoom(f) { cam.z *= f; limitaCamera(); },
     mover(dx, dy) { cam.x += dx * 32 / cam.z; cam.y += dy * 32 / cam.z; limitaCamera(); },

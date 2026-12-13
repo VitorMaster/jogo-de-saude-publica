@@ -2,9 +2,9 @@
 // móveis com volume, personagens 3D animados, efeitos (vapor, água, fumaça), dia e noite e câmera giratória por toque.
 // Nenhuma regra de jogo mora aqui.
 import { achaPessoa } from './engine.js';
-import { minutoDoDia, diaDoJogo, bolhaDe, ubsAberta, ACOES_INFO } from './mundo.js';
+import { minutoDoDia, diaDoJogo, diaSemana, bolhaDe, ubsAberta, ACOES_INFO } from './mundo.js';
 import { climaDoDia, climaAgora } from './clima.js';
-import { aplicaAvatar, avatarSig } from './avatar.js';
+import { aplicaAvatar, avatarSig, nomeAvatarDe } from './avatar.js';
 
 /* ---------- utilidades ---------- */
 const hashR = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
@@ -20,6 +20,7 @@ function rgb(hex) {
   if (!c) { const k = new window.THREE.Color(hex); c = [k.r, k.g, k.b]; _hex.set(hex, c); }
   return c;
 }
+const corHex = (c, f) => { const [r, g, b] = rgb(c); const h = (v) => ('0' + Math.round(lim(v * f, 0, 1) * 255).toString(16)).slice(-2); return `#${h(r)}${h(g)}${h(b)}`; };
 const escCor = (c, f) => { const [r, g, b] = rgb(c); return [lim(r * f, 0, 1), lim(g * f, 0, 1), lim(b * f, 0, 1)]; };
 const ruidoSuave = (x, y, esc, s = 0) => { const fx = x / esc, fy = y / esc, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy; const u = tx * tx * (3 - 2 * tx), v = ty * ty * (3 - 2 * ty); const a = ruido(ix, iy, s), b = ruido(ix + 1, iy, s), c = ruido(ix, iy + 1, s), d = ruido(ix + 1, iy + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
 const mistura = (a, b, t) => { const A = rgb(a), B = rgb(b); return [mixn(A[0], B[0], t), mixn(A[1], B[1], t), mixn(A[2], B[2], t)]; };
@@ -203,6 +204,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
   cena.add(astro);
 
   /* ---------- estado do mundo 3D ---------- */
+  let telhadosVis = false;
   let mundo3d = null; // { grupo, ... } reconstruído quando o mapa muda
   let quadranteAtual = -1;
   let paredesBaixas = false;
@@ -629,7 +631,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
         }
         default: break;
       }
-      if (o.decor) continue;
+      if (o.decor || o.casa) continue; // dentro das casas não se toca nos objetos
       // volume de seleção do móvel (invisível)
       const pick = new THREE.Mesh(new THREE.BoxGeometry(1, 1.5, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       pick.position.set(cx, y0 + 0.75, cz); pick.userData.obj = o;
@@ -641,7 +643,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
   /* ---------- decoração: sebes, postes, flores, placas, prédios de fundo, igreja, celeiro, lago… ---------- */
   function construirDecoracao(W, cfg, rv) {
     const M = new Malha();
-    const extras = { postes: [], moinhos: [], animais: [], lagos: [], texturasPlaca: [], aves: [] };
+    const extras = { postes: [], moinhos: [], animais: [], lagos: [], texturasPlaca: [], aves: [], helipontos: [] };
     const ocupa = new Set(W.objs.map((o) => o.y * W.w + o.x));
     const bloqDecor = new Set();
     for (const d of W.decoracao || []) for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) bloqDecor.add(y * W.w + x);
@@ -718,6 +720,10 @@ export function criarRenderer(canvas, getEstado, hooks) {
           M.caixa(cx - w * 0.28, alt + 0.3, cz, w * 0.22, 0.8, h * 0.5, '#e5e9ee');
           M.caixa(cx, alt * 0.5, z0 + h - 0.1, w * 0.3, 0.25, 0.06, '#d62828'); M.caixa(cx, alt * 0.5, z0 + h - 0.1, 0.25, w * 0.3 > 2 ? 1.5 : 1.0, 0.06, '#d62828');
           for (let andar = 0.9; andar < alt - 0.4; andar += 1.2) for (let k = 0.7; k < w - 0.7; k += 1.0) M.caixa(x0 + k + 0.15, andar, z0 + h - 0.12, 0.6, 0.7, 0.05, '#8fb6d6');
+          { const px = cx + w * 0.2, pz = cz, py = alt + 0.3, rp = Math.min(1.7, h * 0.42); // heliponto no telhado
+            M.cilindro(px, py, pz, rp + 0.12, 0.05, '#facc15', 20); M.cilindro(px, py + 0.05, pz, rp, 0.02, '#3b4452', 20);
+            M.caixa(px - 0.38, py + 0.07, pz, 0.16, 0.01, 0.95, '#ffffff'); M.caixa(px + 0.38, py + 0.07, pz, 0.16, 0.01, 0.95, '#ffffff'); M.caixa(px, py + 0.07, pz, 0.9, 0.01, 0.16, '#ffffff');
+            extras.helipontos.push({ x: px, y: py + 0.07, z: pz }); }
           M.caixa(x0 + 1.4, 0, z0 + h + 0.35, 2.6, 0.12, 1.1, '#e11d48'); // ambulância: baia coberta
           M.caixa(x0 + 1.4, 0.35, z0 + h + 0.35, 1.6, 0.7, 0.8, '#ffffff'); M.caixa(x0 + 1.4, 1.0, z0 + h + 0.35, 1.0, 0.1, 0.5, '#2563eb');
           break;
@@ -900,6 +906,61 @@ export function criarRenderer(canvas, getEstado, hooks) {
     // reservas de partículas
     const mkPool = (n, geo, cor) => Array.from({ length: n }, () => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.7 })); m.visible = false; grupo.add(m); return m; });
     vida.vapor = mkPool(24, gEsf, 0xffffff); vida.agua = mkPool(40, gCaixa, 0x8fd0ff); vida.fumaca = mkPool(12, gEsf, 0xd9d9d9); vida.jatos = mkPool(30, gEsf, 0xa6e0ff);
+    // telhados (opcionais; cor e inclinação seguem o tipo de construção e o padrão da casa)
+    { const Mt = new Malha(); const COR = { baixa: '#9aa3a8', media: '#b5553b', alta: '#4a5560' }, ALT = { baixa: 0.7, media: 1.3, alta: 1.8 };
+      for (const l of W.lugares) {
+        const cx = l.x + l.w / 2, cz = l.y + l.h / 2;
+        if (l.casa && l.modelo === 'casa') Mt.telhado(cx, 2.7, cz, l.w + 0.7, ALT[l.padrao] || 1.2, l.h + 0.7, COR[l.padrao] || '#b5553b', false);
+        else if (l.casa) { Mt.caixa(cx, 2.7, cz, l.w + 0.3, 0.22, l.h + 0.3, COR[l.padrao] || '#9aa3a8'); Mt.caixa(cx - l.w * 0.25, 2.92, cz, 1.2, 0.5, 1.0, '#c8ccd0'); }
+        else { const c = { ubs: '#14b8a6', escola: '#d99a1b', trabalho: '#6b7a90', lanche: '#d94b2b', farmacia: '#2f9e5b' }[l.modelo] || '#8b95a1'; Mt.caixa(cx, 2.7, cz, l.w + 0.3, 0.24, l.h + 0.3, c); Mt.caixa(cx, 2.94, cz, l.w + 0.3, 0.1, l.h + 0.3, escCor(c, 0.85), 0, true); }
+      }
+      const tel = Mt.pronta(new THREE.MeshLambertMaterial({ vertexColors: true }), true, false); tel.visible = telhadosVis; tel.userData.telhado = true; grupo.add(tel); vida.telhado = tel; }
+    // helicóptero do hospital: pousa e decola raramente
+    vida.heli = null;
+    if (decor.extras.helipontos.length) {
+      const hp = decor.extras.helipontos[0], g = new THREE.Group(), rotor = new THREE.Group();
+      const pc = (geo, hex, sx, sy, sz, x, y, z, pai) => { const m = new THREE.Mesh(geo, mat(hex)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; (pai || g).add(m); return m; };
+      pc(gEsf, '#d62828', 0.55, 0.5, 1.05, 0, 0.75, 0); pc(gEsf, '#a5d8f0', 0.42, 0.34, 0.5, 0, 0.9, 0.55); pc(gCaixa, '#e5e7eb', 0.16, 0.16, 1.9, 0, 0.85, -1.4); pc(gCaixa, '#d62828', 0.05, 0.5, 0.3, 0, 1.1, -2.3);
+      pc(gCaixa, '#2b2f36', 0.06, 0.06, 1.5, -0.4, 0.12, 0.1); pc(gCaixa, '#2b2f36', 0.06, 0.06, 1.5, 0.4, 0.12, 0.1); pc(gCaixa, '#2b2f36', 0.04, 0.5, 0.04, -0.3, 0.38, 0.5); pc(gCaixa, '#2b2f36', 0.04, 0.5, 0.04, 0.3, 0.38, 0.5);
+      pc(gCil, '#2b2f36', 0.05, 0.25, 0.05, 0, 1.3, 0); rotor.position.y = 1.45; g.add(rotor);
+      pc(gCaixa, '#2b2f36', 4.8, 0.03, 0.2, 0, 0, 0, rotor); pc(gCaixa, '#2b2f36', 0.2, 0.03, 4.8, 0, 0, 0, rotor);
+      g.visible = false; grupo.add(g);
+      vida.heli = { g, rotor, hp, estado: 'espera', t: 50, vel: 0, de: new THREE.Vector3(), yaw: 0 };
+    }
+    // bichos de estimação: poucos cães e gatos, junto às casas
+    vida.pets = [];
+    { const CAES = ['#8a5a2b', '#d6b27a', '#2b2b2b', '#f1ece0', '#a0522d'], GATOS = ['#5a5f66', '#e0a458', '#f1ece0', '#2b2b2b'];
+      Object.values(W.casas).forEach((c, i) => {
+        const hh = hashR(c.casa || String(i)), porta = c.porta; if (!porta) return;
+        const bichos = []; if (hh % 3 === 0) bichos.push('cao'); if (hh % 5 === 1 && W.casas && (hh >> 4) % 2 === 0) bichos.push('gato');
+        bichos.forEach((tp, n) => {
+          const g = new THREE.Group(), cor = (tp === 'cao' ? CAES : GATOS)[(hh >> (3 + n)) % (tp === 'cao' ? CAES.length : GATOS.length)], k = tp === 'cao' ? 1 : 0.7;
+          const pt = (geo, hex, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(geo, mat(hex)); m.scale.set(sx * k, sy * k, sz * k); m.position.set(x * k, y * k, z * k); m.castShadow = true; g.add(m); return m; };
+          pt(gCaixa, cor, 0.2, 0.2, 0.48, 0, 0.3, 0); pt(gCaixa, cor, 0.17, 0.17, 0.17, 0, 0.42, 0.3); pt(gCaixa, corHex(cor, 0.8), 0.09, 0.07, 0.09, 0, 0.39, 0.42);
+          pt(gCaixa, corHex(cor, 0.7), 0.05, tp === 'cao' ? 0.1 : 0.12, 0.04, -0.06, 0.54, 0.28); pt(gCaixa, corHex(cor, 0.7), 0.05, tp === 'cao' ? 0.1 : 0.12, 0.04, 0.06, 0.54, 0.28);
+          const cauda = pt(gCaixa, cor, 0.05, tp === 'cao' ? 0.05 : 0.32, tp === 'cao' ? 0.26 : 0.05, 0, tp === 'cao' ? 0.4 : 0.45, -0.3);
+          for (const [dx, dz] of [[-0.07, -0.17], [0.07, -0.17], [-0.07, 0.17], [0.07, 0.17]]) pt(gCaixa, corHex(cor, 0.85), 0.06, 0.2, 0.06, dx, 0.1, dz);
+          g.position.set(porta.fora.x + 0.5 + n * 0.8, 0, porta.fora.y + 1.2); grupo.add(g);
+          vida.pets.push({ g, tp, cauda, casa: c.casa, porta, alvo: { x: g.position.x, z: g.position.z }, t: 0, v: tp === 'cao' ? 2.4 : 1.4, hh });
+        });
+      }); }
+    // figurantes: mais gente trabalhando nos locais de trabalho (proporcional ao porte do cenário)
+    vida.figs = [];
+    { const fator = { metropole: 1, interior: 0.6, rural: 0.35 }[cfg.cenario.id] ?? 0.6; let n = 0;
+      const livre = (x, y) => W.terr[y * W.w + x] === '_' && !W.bloq[y * W.w + x];
+      for (const o of W.objs) {
+        if (o.casa || o.decor) continue;
+        let pose = null, dentro = true;
+        if (o.t === 'O') pose = 'digitar'; else if ((o.t === 'L' && o.lugar === 'lanche') || (o.t === 'I' && o.lugar === 'farmacia')) pose = 'parado';
+        else if (o.t === 'R') { pose = 'enxada'; dentro = false; }
+        if (!pose) continue;
+        const hh = hashR(`fig${o.x},${o.y}`);
+        const lim = o.t === 'R' ? Math.min(1, fator + 0.4) * 0.5 : (o.t === 'O' ? fator : Math.min(1, fator + 0.2));
+        if ((hh % 100) / 100 >= lim) continue;
+        let cel = null; for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const x = o.x + dx, y = o.y + dy; if (x < 0 || y < 0 || x >= W.w || y >= W.h) continue; const c = W.terr[y * W.w + x]; if (dentro ? livre(x, y) : ((c === ',' || c === 'c') && !W.bloq[y * W.w + x])) { cel = { x, y, dx: -dx, dy: -dy }; break; } }
+        if (!cel) continue;
+        vida.figs.push({ a: { id: `fig${++n}`, k: 'fig', x: cel.x, y: cel.y, vis: true, path: [], fig: { pose, sentado: pose === 'digitar', yaw: yawDe(cel.dx, cel.dy), agro: o.t === 'R' } }, lugar: o.lugar });
+      } }
     mundo3d = { grupo, W, cfg, rv, paredes, moveis, decor, vida, quad };
     quadranteAtual = quad;
   }
@@ -916,6 +977,10 @@ export function criarRenderer(canvas, getEstado, hooks) {
       e.estilo = e.feminino ? [1, 2, 4, 1][(h >> 16) % 4] : [0, 3, 0, 4][(h >> 16) % 4];
       e.oculos = e.idoso && (h >> 20) % 2 === 0;
       e.vestido = e.feminino && p.idade >= 12 && (h >> 22) % 3 === 0;
+    } else if (a.k === 'fig') {
+      e.feminino = (h >> 3) % 2 === 0; e.estilo = e.feminino ? [1, 2, 4][(h >> 5) % 3] : [0, 3, 4][(h >> 5) % 3];
+      e.camisa = ['#e9edf2', '#7aa6d6', '#9bd0a6', '#e3b7c0', '#c9c2e8', '#f1d38b', '#8aa3b8'][(h >> 8) % 7]; e.calca = ['#2f3e55', '#3a3a44', '#4b3d33'][(h >> 12) % 3];
+      if (a.fig && a.fig.agro) { e.camisa = ['#c8b27a', '#8aa86a', '#d9c49a'][(h >> 8) % 3]; e.calca = '#5a4a3a'; }
     } else {
       e.papel = a.papel; e.feminino = (h >> 3) % 2 === 0; e.estilo = e.feminino ? 2 : 0;
       e.camisa = { medico: '#f8fafc', tecnico: '#3b8be0', enfermeiro: '#2cb6a4', acs: '#18a058', cuidador: '#a78bfa' }[a.papel];
@@ -1063,13 +1128,14 @@ export function criarRenderer(canvas, getEstado, hooks) {
       if (mesa) r.yaw = yawDe(mesa.x - c.x, mesa.y - c.y);
     } else if (a.k === 'staff' && !a.path.length && a.tarefa && a.tarefa.fase === 'atendendo') r.pose = 'digitar';
     if (a.k === 'staff' && !a.path.length && !a.tarefa && a.afz && a.afz.fase === 'fazendo' && !a.afz.def.campo) r.pose = 'digitar';
+    if (a.k === 'fig' && a.fig) { r.pose = a.fig.pose; r.cadeira = !!a.fig.sentado; r.yaw = a.fig.yaw; if (a.fig.sentado) r.extraY = -0.05; }
     return r;
   }
 
   function atualizaPessoa(W, S, rv, a, dt, agora) {
     let p3 = agentes3d.get(a.id);
     if (p3 && p3.sig !== avatarSig(S, a)) { cena.remove(p3.raiz); cena.remove(p3.cadeira); const ix = hitAgentes.indexOf(p3.pick); if (ix >= 0) hitAgentes.splice(ix, 1); agentes3d.delete(a.id); p3 = null; }
-    if (!p3) { p3 = criarPessoa(a, S); p3.sig = avatarSig(S, a); agentes3d.set(a.id, p3); p3.pos.set(a.x + 0.5, 0, a.y + 0.5); }
+    if (!p3) { p3 = criarPessoa(a, S); p3.sig = avatarSig(S, a); agentes3d.set(a.id, p3); p3.pos.set(a.x + 0.5, 0, a.y + 0.5); if (a.k === 'fig') { const ix = hitAgentes.indexOf(p3.pick); if (ix >= 0) hitAgentes.splice(ix, 1); } }
     const R3 = p3;
     p3.raiz.visible = a.vis;
     p3.pick.visible = a.vis;
@@ -1157,6 +1223,32 @@ export function criarRenderer(canvas, getEstado, hooks) {
     for (const av of vida.aves) { av.ang += av.vel * dt; av.g.position.set(alvoAves.x + Math.cos(av.ang) * av.r * 1.5, av.alt, alvoAves.z + Math.sin(av.ang) * av.r); av.g.rotation.y = -av.ang; av.g.userData.asa.rotation.z = Math.sin(agora / 90 + av.ang * 3) * 0.6; av.g.visible = noiteF < 0.8; }
     for (const n of vida.nuvens) { n.g.position.x += n.v * dt; if (n.g.position.x > W.w + 50) n.g.position.x = -40; n.g.visible = true; }
     for (const p of vida.pas) p.rotation.z -= dt * 0.9;
+    { // figurantes: só em horário de trabalho (dias úteis), na UBS vizinha etc.
+      const hr = minutoDoDia(S) / 60, ds = diaSemana(S), uteis = ds >= 0 && ds <= 4;
+      for (const f of vida.figs) { const ag = f.a; ag.vis = uteis && hr >= 8 && hr < 17 && !(f.lugar === undefined && false); atualizaPessoa(W, S, mundo3d.rv, ag, dt, agora); }
+    }
+    for (const pt of vida.pets || []) { // cães acompanham os donos; gatos ficam por perto
+      const dono = W.agentes.find((a) => a.k === 'res' && a.vis && achaPessoa(S, a.pid).familiaId === pt.casa);
+      const fora = dono && ['.', ',', 'c'].includes(W.terr[Math.round(dono.y) * W.w + Math.round(dono.x)]);
+      pt.t -= dt;
+      if (pt.tp === 'cao' && fora) { pt.alvo.x = dono.x + 0.5 + Math.sin(pt.hh) * 1.0; pt.alvo.z = dono.y + 0.5 + Math.cos(pt.hh) * 1.0; }
+      else if (pt.t <= 0) { pt.t = 4 + (pt.hh % 5) + Math.random() * 4; pt.alvo.x = pt.porta.fora.x + 0.5 + (Math.random() - 0.5) * 4; pt.alvo.z = pt.porta.fora.y + 0.8 + Math.random() * 2.2; }
+      const dx = pt.alvo.x - pt.g.position.x, dz = pt.alvo.z - pt.g.position.z, dd = Math.hypot(dx, dz);
+      if (dd > 0.25) { const v = Math.min(dd, pt.v * (dd > 4 ? 2 : 1) * dt); pt.g.position.x += (dx / dd) * v; pt.g.position.z += (dz / dd) * v; pt.g.rotation.y = lerpAng(pt.g.rotation.y, yawDe(dx, dz), 0.2); pt.g.position.y = Math.abs(Math.sin(agora / 110)) * 0.04; }
+      else pt.g.position.y = 0;
+      pt.cauda.rotation.x = pt.tp === 'cao' ? Math.sin(agora / 120) * 0.5 : 0; pt.cauda.rotation.y = pt.tp === 'cao' ? 0 : Math.sin(agora / 600) * 0.4;
+      pt.g.visible = !(W.terr[Math.round(pt.g.position.z - 0.5) * W.w + Math.round(pt.g.position.x - 0.5)] === '_');
+    }
+    { const hl = vida.heli; if (hl) {
+      hl.t -= dt; const g = hl.g, hp = hl.hp, P = (k) => k * k * (3 - 2 * k);
+      const ini = { x: hp.x - 46, y: hp.y + 24, z: hp.z - 34 }, fim = { x: hp.x + 52, y: hp.y + 26, z: hp.z + 30 };
+      const pos = (de, k) => { const e = P(Math.min(1, Math.max(0, k))); return { x: de.x + (hp.x - de.x) * e, z: de.z + (hp.z - de.z) * e, y: hp.y + 0.05 + (de.y - hp.y) * Math.pow(1 - e, 1.6) }; };
+      if (hl.estado === 'espera') { g.visible = false; if (hl.t <= 0) { hl.estado = 'chegando'; hl.t = 20; g.visible = true; hl.vel = 28; } }
+      else if (hl.estado === 'chegando') { const k = 1 - hl.t / 20, q = pos(ini, k); g.position.set(q.x, q.y, q.z); g.rotation.y = lerpAng(g.rotation.y, k < 0.8 ? yawDe(hp.x - ini.x, hp.z - ini.z) : 0.6, 0.06); if (hl.t <= 0) { hl.estado = 'pousado'; hl.t = 16; } }
+      else if (hl.estado === 'pousado') { g.position.set(hp.x, hp.y + 0.05, hp.z); hl.vel = hl.t > 12 ? 28 * ((hl.t - 12) / 4) + 2 : hl.t < 4 ? 2 + 26 * (1 - hl.t / 4) : 2; if (hl.t <= 0) { hl.estado = 'decolando'; hl.t = 18; hl.vel = 28; } }
+      else if (hl.estado === 'decolando') { const k = 1 - hl.t / 18, e = P(k); g.position.set(hp.x + (fim.x - hp.x) * e, hp.y + 0.05 + (fim.y - hp.y) * Math.pow(e, 0.8), hp.z + (fim.z - hp.z) * e); g.rotation.y = lerpAng(g.rotation.y, yawDe(fim.x - hp.x, fim.z - hp.z), 0.04); if (hl.t <= 0) { hl.estado = 'espera'; hl.t = 240 + Math.random() * 180; g.visible = false; } }
+      hl.rotor.rotation.y += hl.vel * dt;
+    } }
     for (const an of vida.animais) {
       an.t -= dt;
       const dx = an.alvoX - an.g.position.x, dz = an.alvoZ - an.g.position.z, dist = Math.hypot(dx, dz);
@@ -1280,7 +1372,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
     const p3 = a && agentes3d.get(a.id);
     if (a && p3 && a.vis) {
       if (!nomeDom) { nomeDom = document.createElement('div'); nomeDom.className = 'nome3d'; ov.appendChild(nomeDom); }
-      const nome = a.k === 'res' ? achaPessoa(S, a.pid).nome : { medico: 'Médico(a)', tecnico: 'Técnico(a)', enfermeiro: 'Enfermeiro(a)', acs: 'Agente comunitário', cuidador: 'Cuidador(a)' }[a.papel];
+      const nome = nomeAvatarDe(S, a) || (a.k === 'res' ? achaPessoa(S, a.pid).nome : { medico: 'Médico(a)', tecnico: 'Técnico(a)', enfermeiro: 'Enfermeiro(a)', acs: 'Agente comunitário', cuidador: 'Cuidador(a)' }[a.papel]);
       if (nomeDom.textContent !== nome) nomeDom.textContent = nome;
       proj.set(p3.pos.x, p3.pos.y + 2.9 * Math.max(0.75, p3.e.escala), p3.pos.z).project(camera);
       nomeDom.style.display = '';
@@ -1413,6 +1505,8 @@ export function criarRenderer(canvas, getEstado, hooks) {
     desenha, redimensiona, enquadrarUBS, centralizar, cam, seguirAlvo, girar, paraTela,
     selecionar(id) { selecionado = id; },
     marcar(x, y) { marcador = x === null ? null : { x, y }; },
+    telhados(on) { telhadosVis = on === undefined ? !telhadosVis : !!on; if (mundo3d && mundo3d.vida.telhado) mundo3d.vida.telhado.visible = telhadosVis; return telhadosVis; },
+    chamaHeli() { const hl = mundo3d && mundo3d.vida.heli; if (hl && hl.estado === 'espera') hl.t = 0; return !!hl; },
     alternaParedes() { paredesBaixas = !paredesBaixas; quadranteAtual = -1; return paredesBaixas; },
     zoom(f) { orbita.dist = lim(orbita.dist / f, 7, 85); cam.z = 26 / orbita.dist; },
     mover,

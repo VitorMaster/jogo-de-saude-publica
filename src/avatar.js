@@ -35,3 +35,28 @@ export function emojiComTom(emoji, S) {
   if (cp[0] === '\u{1F476}') return emoji; // bebê não tem tom
   return cp[0] + AV_TONS_EMOJI[Math.max(0, Math.min(4, av.pele | 0))] + cp.slice(1).join('');
 }
+
+/** Nome que o jogador deu ao avatar (vazio = usa o nome do personagem). */
+export function nomeAvatarDe(S, a) {
+  const n = a && a.jogador && S && S.jogador && S.jogador.nomeAvatar;
+  return n ? String(n).trim().slice(0, 18) : '';
+}
+
+/** Escolhe 4 pacientes para a tela inicial: 3 pessoas idosas e 1 jovem (misturando os sexos). `extras` = ids que devem aparecer (ex.: vida em jogo). */
+export function pacientesDestaque(pessoas, extras) {
+  const ord = (l, f) => [...l].sort((a, b) => f(a) - f(b) || (a.id < b.id ? -1 : 1));
+  const idosos = ord(pessoas.filter((p) => p.idade >= 60), (p) => -p.idade);
+  const jovens = ord(pessoas.filter((p) => p.idade >= 15 && p.idade <= 35), (p) => Math.abs(p.idade - 24));
+  const esc = [];
+  const poe = (p) => { if (p && !esc.includes(p)) esc.push(p); };
+  poe(idosos.find((p) => p.sexo === 'M')); poe(idosos.find((p) => p.sexo === 'F'));
+  for (const p of idosos) { if (esc.length >= 3) break; poe(p); }
+  const falta = esc.filter((p) => p.sexo === 'M').length < 2 ? 'M' : 'F';
+  const jovem = jovens.find((p) => p.sexo === falta) || jovens[0];
+  for (const p of ord(pessoas.filter((x) => x.idade >= 40 && x !== jovem), (x) => -x.idade)) { if (esc.length >= 3) break; poe(p); } // poucos idosos no cenário: completa com adultos mais velhos
+  poe(jovem);
+  for (const p of ord(pessoas.filter((x) => x.idade >= 15), (x) => -x.idade)) { if (esc.length >= 4) break; poe(p); }
+  const lista = esc.slice(0, 4);
+  for (const id of extras || []) { const p = pessoas.find((x) => x.id === id); if (p && !lista.includes(p)) lista.push(p); }
+  return lista;
+}

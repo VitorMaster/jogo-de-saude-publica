@@ -1050,7 +1050,7 @@ function praticaCompetencia(W, S, cfg, a, id) {
   const m = (S.metricas.comp = S.metricas.comp || {});
   const k = (m[a.papel] = m[a.papel] || {});
   k[id] = (k[id] || 0) + 1;
-  if (k[id] === 1) { avisar(W, S, `📘 Competência (conforme orientações do Ministério da Saúde): ${c.rot}. ${c.tip}`, 'aprendizado'); ganhaPontos(W, S, cfg, 2); }
+  if (k[id] === 1) { avisar(W, S, `📘 Competência (conforme orientações do Ministério da Saúde): ${c.rot}. ${c.tip}`, 'aprendizado', { curto: `📘 Você praticou: ${c.rot}` }); ganhaPontos(W, S, cfg, 2); }
 }
 /** Para a interface: quanto cada competência foi praticada pelo personagem controlado. */
 export function competenciasDe(S, papel) {
