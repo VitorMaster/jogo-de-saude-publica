@@ -77,10 +77,13 @@ export function construirMapa(cfg) {
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (x >= 0 && y >= 0 && x < w && y < h) terr[idx(x, y)] = r.c;
   }
   for (const s of m.carimbos) {
-    const mod = cfg.modelos[s.m];
+    // casas e apartamentos mudam de padrão conforme a classe da família (baixa/média/alta)
+    const famCasa = s.casa ? (cfg.cenario.territorio.familias || []).find((f) => f.id === s.casa) : null;
+    const padrao = famCasa && cfg.modelos[`${s.m}_${famCasa.classe}`] ? famCasa.classe : null;
+    const mod = cfg.modelos[padrao ? `${s.m}_${padrao}` : s.m];
     const linhas = [...mod.linhas];
     if (s.flip) linhas.reverse();
-    const info = { modelo: s.m, x: s.x, y: s.y, w: linhas[0].length, h: linhas.length, casa: s.casa || null, porta: null, piso: cfg.pisos[mod.piso] };
+    const info = { modelo: s.m, padrao, x: s.x, y: s.y, w: linhas[0].length, h: linhas.length, casa: s.casa || null, porta: null, piso: cfg.pisos[mod.piso] };
     linhas.forEach((ln, j) => {
       for (let i = 0; i < ln.length; i++) {
         const ch = ln[i], x = s.x + i, y = s.y + j, k = idx(x, y);

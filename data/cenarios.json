@@ -27,7 +27,10 @@
   "ubs": "#dcefee",
   "escola": "#f1e7b8",
   "trabalho": "#d9dee8",
-  "lanche": "#f6d9c6"
+  "lanche": "#f6d9c6",
+  "casa_baixa": "#cfc6b4",
+  "casa_media": "#ecd9b8",
+  "casa_alta": "#d6b684"
  },
  "objetos": {
   "B": {
@@ -223,6 +226,75 @@
     "#____#",
     "#____#",
     "##+###"
+   ]
+  },
+  "casa_baixa": {
+   "piso": "casa_baixa",
+   "linhas": [
+    "#########",
+    "#B_B_#_C#",
+    "#____#__#",
+    "##_###_##",
+    "#V_XGN_m#",
+    "#S______#",
+    "####+####"
+   ]
+  },
+  "casa_media": {
+   "piso": "casa_media",
+   "linhas": [
+    "#########",
+    "#B_B#C#G#",
+    "#___#_#_#",
+    "##_##_#_#",
+    "#V_Nm_X_#",
+    "#S______#",
+    "####+####"
+   ]
+  },
+  "casa_alta": {
+   "piso": "casa_alta",
+   "linhas": [
+    "#########",
+    "#B_B#C#G#",
+    "#J__#_#_#",
+    "##_##_#_#",
+    "#V_Nm_X_#",
+    "#S______#",
+    "####+####"
+   ]
+  },
+  "apto_baixa": {
+   "piso": "casa_baixa",
+   "linhas": [
+    "#######",
+    "#BX#CN#",
+    "#__#__#",
+    "#V____#",
+    "#S_G_m#",
+    "##+####"
+   ]
+  },
+  "apto_media": {
+   "piso": "casa_media",
+   "linhas": [
+    "#######",
+    "#BN#C_#",
+    "#__#__#",
+    "#V____#",
+    "#S_GXm#",
+    "##+####"
+   ]
+  },
+  "apto_alta": {
+   "piso": "casa_alta",
+   "linhas": [
+    "#######",
+    "#B_#CJ#",
+    "#N_#__#",
+    "#V____#",
+    "#S_GXm#",
+    "##+####"
    ]
   }
  },
@@ -691,9 +763,9 @@
      "t": "hospital",
      "x": 17,
      "y": 0,
-     "w": 8,
-     "h": 3,
-     "alt": 3.2,
+     "w": 9,
+     "h": 4,
+     "alt": 9.5,
      "nome": "UPA 24h / Hospital de referência"
     },
     {
@@ -1121,9 +1193,9 @@
      "t": "hospital",
      "x": 30,
      "y": 0,
-     "w": 8,
+     "w": 10,
      "h": 4,
-     "alt": 3.6,
+     "alt": 7,
      "nome": "UPA / Hospital de referência"
     },
     {
@@ -1647,7 +1719,7 @@
      "y": 0,
      "w": 8,
      "h": 4,
-     "alt": 3.4,
+     "alt": 5.5,
      "nome": "Hospital regional (referência)"
     }
    ]

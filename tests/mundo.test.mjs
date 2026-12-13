@@ -112,7 +112,7 @@ test('o agente comunitário autônomo visita as famílias sozinho', () => {
 });
 
 test('zona rural: médico só nos dias configurados', () => {
-  const { cfg, S, W } = novo('rural', 13);
+  const { cfg, S, W } = novo('rural', 14);
   const alvo = todasPessoas(S).find((p) => p.idade >= 18);
   S.familias.forEach((f) => (f.vinculo = 100));
   ordenarUnidade(W, S, cfg, alvo.id, 'consulta', { espontaneo: true });
