@@ -264,8 +264,8 @@ span.sexo { cursor: default; }
 .ctl-grade .btn { justify-content: flex-start; white-space: normal; }
 .ctl-grade .btn span:last-child { display: block; flex: 1; text-align: left; }
 .ctl-grade .btn .ic { flex: 0 0 34px; text-align: center; }
-.ferr { display: grid; grid-template-columns: repeat(2, 36px); gap: 6px; max-height: calc(100% - 20px); overflow-y: auto; scrollbar-width: none; right: 8px; top: 8px; }
+.ferr { display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: space-between; gap: 6px; right: 8px; top: 8px; bottom: calc(var(--rodape, 0px) + 8px); max-height: 560px; }
 .ferr::-webkit-scrollbar { display: none; }
-.ferr button { width: 36px; height: 36px; font-size: 16px; }
+.ferr button { width: 38px; height: auto; min-height: 26px; max-height: 40px; flex: 1 1 0; font-size: 16px; padding: 0; }
 .achar { display: none !important; }
-.dica-mundo { right: 96px; font-size: 12px; padding: 6px 10px; }
+.dica-mundo { right: 56px; font-size: 12px; padding: 6px 10px; }

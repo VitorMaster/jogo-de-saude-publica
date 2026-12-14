@@ -900,12 +900,12 @@ export function criarRenderer(canvas, getEstado, hooks) {
     cena.add(grupo);
     // vida: aves, nuvens, pás do moinho, animais
     const vida = { aves: [], nuvens: [], pas: [], animais: [], vapor: [], agua: [], fumaca: [], jatos: [] };
-    for (let n = 0; n < 9; n++) { // gaivotas: corpo, cabeça, bico, cauda e duas asas que batem
+    for (let n = 0; n < 3; n++) { // gaivotas: corpo, cabeça, bico, cauda e duas asas que batem
       const ave = new THREE.Group(), cor = n % 4 === 3 ? '#4b5563' : '#f5f5f2', ponta = n % 4 === 3 ? '#1f2937' : '#8b95a1';
       const pv = (geo, hex, sx, sy, sz, x, y, z, pai) => { const m = new THREE.Mesh(geo, mat(hex)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); (pai || ave).add(m); return m; };
       pv(gEsf, cor, 0.3, 0.12, 0.13, 0, 0, 0); pv(gEsf, cor, 0.085, 0.085, 0.085, 0.3, 0.04, 0); pv(gCaixa, '#f59e0b', 0.12, 0.03, 0.04, 0.42, 0.03, 0); pv(gCaixa, cor, 0.2, 0.02, 0.12, -0.36, 0.0, 0);
       const asas = [1, -1].map((lado) => { const w = new THREE.Group(); w.position.set(0.02, 0.05, lado * 0.09); pv(gCaixa, cor, 0.24, 0.02, 0.36, 0, 0, lado * 0.18, w); pv(gCaixa, ponta, 0.2, 0.02, 0.3, -0.03, 0, lado * 0.5, w); ave.add(w); return w; });
-      ave.scale.setScalar(2.1); ave.userData.asas = asas; grupo.add(ave); vida.aves.push({ g: ave, ang: n * 0.75, r: 13 + n * 2.6, alt: 13 + (n % 4) * 2.2, vel: 0.12 + n * 0.012, fase: n * 1.7 });
+      ave.scale.setScalar(1.05); ave.userData.asas = asas; grupo.add(ave); vida.aves.push({ g: ave, n, novo: true, x: 0, z: 0, dx: 1, dz: 0, alt: 13 + (n % 3) * 2.5, vel: 2.2 + n * 0.3, fase: n * 1.7 });
     }
     for (let n = 0; n < 7; n++) {
       const nuv = new THREE.Group();
@@ -972,7 +972,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
           const cauda = pt(gCaixa, cor, 0.05, tp === 'cao' ? 0.05 : 0.32, tp === 'cao' ? 0.26 : 0.05, 0, tp === 'cao' ? 0.4 : 0.45, -0.3);
           for (const [dx, dz] of [[-0.07, -0.17], [0.07, -0.17], [-0.07, 0.17], [0.07, 0.17]]) pt(gCaixa, corHex(cor, 0.85), 0.06, 0.2, 0.06, dx, 0.1, dz);
           g.position.set(porta.fora.x + 0.5 + n * 0.8, 0, porta.fora.y + 1.2); grupo.add(g);
-          vida.pets.push({ g, tp, cauda, casa: c.casa, porta, alvo: { x: g.position.x, z: g.position.z }, t: 0, v: tp === 'cao' ? 2.4 : 1.4, hh });
+          vida.pets.push({ g, tp, cauda, casa: c.casa, porta, alvo: { x: g.position.x, z: g.position.z }, t: 0, v: tp === 'cao' ? 1.1 : 0.7, hh });
         });
       }); }
     // figurantes: mais gente trabalhando nos locais de trabalho (proporcional ao porte do cenário)
@@ -1262,7 +1262,16 @@ export function criarRenderer(canvas, getEstado, hooks) {
     for (let n = ij; n < vida.jatos.length; n++) vida.jatos[n].visible = false;
     // aves, nuvens, moinhos, animais
     const alvoAves = new THREE.Vector3(W.w / 2, 0, W.h / 2);
-    for (const av of vida.aves) { av.ang += av.vel * dt; av.g.position.set(alvoAves.x + Math.cos(av.ang) * av.r * 1.5, av.alt, alvoAves.z + Math.sin(av.ang) * av.r); av.g.rotation.y = -av.ang; { const f = Math.sin(agora / 140 + av.fase) * (0.35 + 0.45 * Math.max(0, Math.sin(agora / 2600 + av.fase))), asas = av.g.userData.asas; asas[0].rotation.x = f; asas[1].rotation.x = -f; av.g.position.y += Math.sin(agora / 700 + av.fase) * 0.4; } av.g.visible = noiteF < 0.8; }
+    for (const av of vida.aves) { // voo em linha reta, com o bico (+x) apontando para onde vai
+      if (av.novo || av.x < -30 || av.x > W.w + 30 || av.z < -30 || av.z > W.h + 30) {
+        av.novo = false; const lado = Math.random() < 0.5 ? -1 : 1, ang = (Math.random() - 0.5) * 0.9;
+        av.dx = lado * Math.cos(ang); av.dz = Math.sin(ang); av.x = lado > 0 ? -25 : W.w + 25; av.z = Math.random() * W.h; av.alt = 12 + Math.random() * 6;
+      }
+      av.x += av.dx * av.vel * dt; av.z += av.dz * av.vel * dt;
+      av.g.position.set(av.x, av.alt, av.z); av.g.rotation.y = -Math.atan2(av.dz, av.dx);
+      { const f = Math.sin(agora / 170 + av.fase) * (0.3 + 0.4 * Math.max(0, Math.sin(agora / 2600 + av.fase))), asas = av.g.userData.asas; asas[0].rotation.x = f; asas[1].rotation.x = -f; av.g.position.y += Math.sin(agora / 900 + av.fase) * 0.2; }
+      av.g.visible = noiteF < 0.8;
+    }
     for (const n of vida.nuvens) { n.g.position.x += n.v * dt; if (n.g.position.x > W.w + 50) n.g.position.x = -40; n.g.visible = true; }
     for (const p of vida.pas) p.rotation.z -= dt * 0.9;
     { // figurantes: só em horário de trabalho (dias úteis), na UBS vizinha etc.
@@ -1276,7 +1285,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
       if (pt.tp === 'cao' && fora) { pt.alvo.x = dono.x + 0.5 + Math.sin(pt.hh) * 1.0; pt.alvo.z = dono.y + 0.5 + Math.cos(pt.hh) * 1.0; }
       else if (pt.t <= 0) { pt.t = 4 + (pt.hh % 5) + Math.random() * 4; pt.alvo.x = pt.porta.fora.x + 0.5 + (Math.random() - 0.5) * 4; pt.alvo.z = pt.porta.fora.y + 0.8 + Math.random() * 2.2; }
       const dx = pt.alvo.x - pt.g.position.x, dz = pt.alvo.z - pt.g.position.z, dd = Math.hypot(dx, dz);
-      if (dd > 0.25) { const v = Math.min(dd, pt.v * (dd > 4 ? 2 : 1) * dt); pt.g.position.x += (dx / dd) * v; pt.g.position.z += (dz / dd) * v; pt.g.rotation.y = lerpAng(pt.g.rotation.y, yawDe(dx, dz), 0.2); pt.g.position.y = Math.abs(Math.sin(agora / 110)) * 0.04; }
+      if (dd > 0.25) { const v = Math.min(dd, pt.v * (dd > 4 ? 1.6 : 1) * dt); pt.g.position.x += (dx / dd) * v; pt.g.position.z += (dz / dd) * v; pt.g.rotation.y = lerpAng(pt.g.rotation.y, yawDe(dx, dz), 0.2); pt.g.position.y = Math.abs(Math.sin(agora / 110)) * 0.04; }
       else pt.g.position.y = 0;
       pt.cauda.rotation.x = pt.tp === 'cao' ? Math.sin(agora / 120) * 0.5 : 0; pt.cauda.rotation.y = pt.tp === 'cao' ? 0 : Math.sin(agora / 600) * 0.4;
       pt.g.visible = !(W.terr[Math.round(pt.g.position.z - 0.5) * W.w + Math.round(pt.g.position.x - 0.5)] === '_');
@@ -1295,7 +1304,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
       an.t -= dt;
       const dx = an.alvoX - an.g.position.x, dz = an.alvoZ - an.g.position.z, dist = Math.hypot(dx, dz);
       if (an.t <= 0 || dist < 0.1) { an.alvoX = lim(an.an.area[0] + Math.random() * (an.an.area[2] - an.an.area[0]), an.an.area[0], an.an.area[2]); an.alvoZ = lim(an.an.area[1] + Math.random() * (an.an.area[3] - an.an.area[1]), an.an.area[1], an.an.area[3]); an.t = 3 + Math.random() * 6; }
-      else { const v = (an.an.tipo === 'vaca' ? 0.25 : 0.35) * dt; an.g.position.x += (dx / dist) * Math.min(v, dist); an.g.position.z += (dz / dist) * Math.min(v, dist); an.g.rotation.y = lerpAng(an.g.rotation.y, yawDe(dx, dz), 0.1); an.g.position.y = an.an.tipo === 'pato' ? 0.09 + Math.abs(Math.sin(agora / 250)) * 0.015 : 0; }
+      else { const v = (an.an.tipo === 'vaca' ? 0.1 : 0.15) * dt; an.g.position.x += (dx / dist) * Math.min(v, dist); an.g.position.z += (dz / dist) * Math.min(v, dist); an.g.rotation.y = lerpAng(an.g.rotation.y, yawDe(dx, dz), 0.1); an.g.position.y = an.an.tipo === 'pato' ? 0.09 + Math.abs(Math.sin(agora / 250)) * 0.015 : 0; }
     }
     // água do lago: ondas e peixes
     for (const lg of decor.extras.lagos) if (lg.tex) { lg.tex.offset.x = (agora / 26000) % 1; lg.tex.offset.y = (agora / 41000) % 1; }

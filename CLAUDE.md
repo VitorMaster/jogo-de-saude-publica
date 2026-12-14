@@ -132,3 +132,8 @@ Aberto / ideias: confirmar abertura no iPhone do usuário; casas maiores com mai
 - **Metrópole 92x66** com 18 famílias (≈55 pessoas identificadas), sem casas baixas: só prédios de apartamentos (Edifício Aurora/Brisa/Cedro/Dália = 3 aptos geminados, campo `predio` no carimbo, ainda sem placa), mais academias, lanchonetes, farmácias, trabalho, padaria e praça. Interior mantém um apto e o rural nenhum.
 - Testes estatísticos reajustados (seed 9 na procura; enfermeira da metrópole pode ter dias só de atendimento). 99 testes.
 - Ideias abertas: placas com nome dos prédios, mais figurantes nas calçadas/prédios, mais lugares no interior/rural.
+
+## Ajustes visuais (v1.9.3)
+- **Gaivotas**: 3, metade do tamanho, voo em **linha reta** com o bico (+x) apontando para o destino; ao sair do mapa reaparecem do lado oposto.
+- **Animais** bem mais lentos (cães 1,1, gatos 0,7, vacas 0,1, demais 0,15).
+- **Barra lateral** volta a ser **uma coluna** que se estende pela altura da tela (`.ferr` com `space-between`, botões flexíveis de 26–40 px), sem rolagem.
