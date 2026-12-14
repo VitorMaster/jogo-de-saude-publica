@@ -404,6 +404,7 @@ export function criarRenderer2D(canvas, getEstado, hooks) {
       e.estilo = e.feminino ? 2 : 0;
       e.camisa = a.papel === 'medico' ? '#f8fafc' : a.papel === 'tecnico' ? '#3b8be0' : '#18a058';
       e.calca = a.papel === 'medico' ? '#3a4a63' : a.papel === 'tecnico' ? '#2d6ab3' : '#30424f';
+      if (a.papel === 'acs') { e.bone = true; e.boneCor = '#18a058'; }
       if (a.papel === 'cuidador') { e.camisa = '#a78bfa'; e.calca = '#4b5563'; e.feminino = true; e.estilo = 2; }
     }
     return aplicaAvatar(e, S, a);
@@ -486,7 +487,6 @@ export function criarRenderer2D(canvas, getEstado, hooks) {
     else if (e.estilo === 4) { for (let n = 0; n < 7; n++) { const ang = Math.PI * (1.0 + n / 6); ctx.beginPath(); ctx.arc(Math.cos(ang) * hr * 0.95, cy - 1 + Math.sin(ang) * hr * 0.95, 3.6, 0, 7); ctx.fill(); } nuca(); }
     else { ctx.beginPath(); ctx.arc(0, cy - 1.2, hr + 0.8, Math.PI * 0.98, Math.PI * 2.02); ctx.fill(); nuca(); }
     if (e.bone) { ctx.fillStyle = e.boneCor || '#2563eb'; ctx.beginPath(); ctx.arc(0, cy - 1.5, hr + 1.2, Math.PI, Math.PI * 2); ctx.fill(); if (!costas) ctx.fillRect(-hr - 1, cy - 2.5, hr * 2 + 5, 2.5); }
-    if (e.papel === 'acs') { ctx.fillStyle = '#18a058'; ctx.beginPath(); ctx.arc(0, cy - 2, hr + 1.2, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(-hr - 1, cy - 2.5, hr * 2 + 6, 2.5); }
     if (!costas) {
       const ex = 2.6 + (1 - s) * 1.2;
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-ex + 1.8, cy + 0.5, 2.1, 2.5, 0, 0, 7); ctx.ellipse(ex + 1.8, cy + 0.5, 2.1, 2.5, 0, 0, 7); ctx.fill();

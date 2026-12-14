@@ -248,7 +248,7 @@ function montaPainel(forcar = false) {
       ${(() => { const af = afazeresDoDia(W, S, cfg); const pend = papel() === 'enfermeiro' ? pedidosPendentes(W).length : 0; return af.aberto ? `<div class="alerta-sint af">📋 Afazeres do dia: <b>${af.feitos}/${af.total}</b>${pend ? ` · 📥 <b>${pend} pedido(s)</b> da equipe` : ''}</div>` : ''; })()}
       <div class="c-btns um"><button class="btn primario" data-act="abrir-acoes">🎬 Ações…</button></div>
       <div class="c-btns" style="grid-template-columns:repeat(2,1fr)">
-        ${papel() === 'acs' ? '<button class="btn peq" data-act="abrir-territorio">🏘️ Minhas famílias</button>' + (bloq('mutirao') ? '<button class="btn peq" data-act="abrir-acoes">🎬 Ações…</button>' : '<button class="btn peq" data-act="cartao-mutirao">🧹 Mutirão</button>')
+        ${papel() === 'acs' ? '<button class="btn peq" data-act="abrir-territorio">🏘️ Minhas famílias</button>' + (bloq('mutirao') ? '' : '<button class="btn peq" data-act="cartao-mutirao">🧹 Mutirão</button>')
     : `<button class="btn peq" data-act="abrir-fila">📋 Fila de espera</button><button class="btn peq" data-act="abrir-atend" ${at ? '' : 'disabled'}>🩺 Atendimento atual</button>`}
       </div>`;
   }
@@ -289,12 +289,13 @@ function dicaDoMomento() {
   }
   return null;
 }
+let dicaDesde = 0;
 function atualizaDica() {
   const el = $('#dica');
   const txt = aba === 'mundo' && !folha && !menu && !painelOculto ? dicaDoMomento() : null;
   if (!txt) { el.hidden = true; return; }
-  if (el.dataset.t !== txt) { el.innerHTML = txt; el.dataset.t = txt; }
-  el.hidden = false;
+  if (el.dataset.t !== txt) { el.innerHTML = txt; el.dataset.t = txt; dicaDesde = Date.now(); }
+  el.hidden = Date.now() - dicaDesde > 14000; // a dica some sozinha para liberar a tela do jogo
 }
 
 /* ---------- Telas de lista ---------- */
@@ -821,7 +822,7 @@ function folhaDemos() {
 
 function folhaSobre() {
   return `<div class="folha-topo"><h2>Sobre</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>
-    <div class="card"><p>Saudedavida - SV · protótipo v1.9 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
+    <div class="card"><p>Saudedavida - SV · protótipo v1.9.1 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
     <p class="dica-t">Fora do escopo: óbitos, gestação, puericultura, vacinação, outras doenças e papéis de gestão.</p></div>
     <p class="aviso">Jogo educativo. Não substitui avaliação, diagnóstico ou tratamento por profissionais de saúde.</p>
     <div class="card" style="margin-top:10px"><p>Gráficos: <b>${R && R.modo === '3d' ? '3D' : '2D simples'}</b>${R && R.motivo ? ' <span class="dica-t">(' + R.motivo + ')</span>' : ''}</p>
@@ -1120,7 +1121,6 @@ function quadro(t) {
       const pausado = folha && ['relatorio', 'intro', 'cenarios', 'personagem'].includes(folha.tipo);
       if (vel > 0 && !pausado) { if (passoMundo(W, S, cfg, dt * vel * minutosPorSegundo(S, S.jogador.modo === 'profissional'))) aoVirarMes(); }
       const a = meuAgente();
-      { const bt = document.getElementById('achar'); if (bt) bt.hidden = !(aba === 'mundo' && S.jogador && S.jogador.seguir === false); }
       if (aba === 'mundo') { if (S.jogador.seguir && a && a.vis) R.seguirAlvo(a.x, a.y, 0.1); R.desenha(t); if (R.modo === '3d' && ++window.__quadros3d === 60) { try { localStorage.setItem('saude-sim-3d', 'ok'); } catch (e) { /* ok */ } } }
       if (t - ultimoUI > 250) {
         ultimoUI = t;

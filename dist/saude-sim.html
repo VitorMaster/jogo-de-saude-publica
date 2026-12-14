@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; }
 h1, h2, h3, p { margin: 0; }
 
 /* Cabeçalho */
-.topo { flex: none; z-index: 5; background: var(--brand); color: var(--brand-ink); padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; }
+.topo { flex: none; z-index: 5; background: var(--brand); color: var(--brand-ink); padding: calc(min(env(safe-area-inset-top), 8px) + 6px) 16px 8px; }
 .topo .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .topo h1 { font-size: 17px; font-weight: 700; }
 .topo .data { font-size: 14px; opacity: .9; }
@@ -84,7 +84,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 24px; }
 .dica { font-size: 13px; color: var(--muted); margin-top: 4px; }
 
 /* Barra inferior */
-.rodape { flex: none; z-index: 6; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.rodape { flex: none; z-index: 6; background: var(--card); border-top: 1px solid var(--line); padding-bottom: min(env(safe-area-inset-bottom), 6px); }
 
 .avancar { padding: 8px 12px 0; }
 .abas { display: grid; grid-template-columns: repeat(4, 1fr); }
@@ -277,6 +277,11 @@ span.sexo { cursor: default; }
 .ctl-grade .btn { justify-content: flex-start; white-space: normal; }
 .ctl-grade .btn span:last-child { display: block; flex: 1; text-align: left; }
 .ctl-grade .btn .ic { flex: 0 0 34px; text-align: center; }
+.ferr { display: grid; grid-template-columns: repeat(2, 36px); gap: 6px; max-height: calc(100% - 20px); overflow-y: auto; scrollbar-width: none; right: 8px; top: 8px; }
+.ferr::-webkit-scrollbar { display: none; }
+.ferr button { width: 36px; height: 36px; font-size: 16px; }
+.achar { display: none !important; }
+.dica-mundo { right: 96px; font-size: 12px; padding: 6px 10px; }
 
 </style>
 
@@ -286,7 +291,7 @@ span.sexo { cursor: default; }
     <section id="mundo" class="mundo">
       <canvas id="cv" aria-label="Mapa do bairro"></canvas>
       <div id="dica" class="dica-mundo" hidden></div>
-      <button id="achar" class="achar" data-act="centro" aria-label="Achar meu personagem" hidden>📍</button><div class="ferr"><button data-act="centro" aria-label="Achar meu personagem">📍</button><button data-act="girar-dir" aria-label="Girar a câmera">⟳</button><button data-act="girar-esq" aria-label="Girar a câmera">⟲</button><button data-act="paredes" aria-label="Paredes">🧱</button><button data-act="telhados" aria-label="Telhados">🏠</button><button data-act="trocar-personagem" aria-label="Trocar de personagem">👥</button><button id="b-painel" data-act="painel" aria-label="Ocultar a barra de ações">🔽</button><button id="b-som" data-act="som" aria-label="Som e vibração">🔊</button><button data-act="zoom-mais" aria-label="Aproximar">➕</button><button data-act="zoom-menos" aria-label="Afastar">➖</button></div>
+      <div class="ferr"><button data-act="centro" aria-label="Achar meu personagem">📍</button><button data-act="girar-dir" aria-label="Girar a câmera">⟳</button><button data-act="girar-esq" aria-label="Girar a câmera">⟲</button><button data-act="paredes" aria-label="Paredes">🧱</button><button data-act="telhados" aria-label="Telhados">🏠</button><button data-act="trocar-personagem" aria-label="Trocar de personagem">👥</button><button id="b-painel" data-act="painel" aria-label="Ocultar a barra de ações">🔽</button><button id="b-som" data-act="som" aria-label="Som e vibração">🔊</button><button data-act="zoom-mais" aria-label="Aproximar">➕</button><button data-act="zoom-menos" aria-label="Afastar">➖</button></div>
       <div id="cartao" class="cartao" hidden></div>
     </section>
     <nav id="rodape" class="rodape"></nav>
@@ -3338,7 +3343,7 @@ function resumoEquipe(W) {
 // Aba de feedback: perguntas, texto do relatório e envio (Google Forms, compartilhar ou copiar).
 // Nada aqui lê dados de saúde reais: só respostas digitadas e informações técnicas do aparelho/jogo.
 
-const VERSAO_JOGO = 'v1.9';
+const VERSAO_JOGO = 'v1.9.1';
 
 const PERGUNTAS = [
   { id: 'nota', tipo: 'estrelas', rot: 'Nota geral do jogo' },
@@ -3841,7 +3846,7 @@ function avatarSig(S, a) { return a && a.jogador && S.jogador && S.jogador.avata
 function aplicaAvatar(e, S, a) {
   if (!a || !a.jogador || !S.jogador || !S.jogador.avatar) return e;
   const av = avatarOk(S.jogador.avatar, e.feminino);
-  e.pele = AV_PELES[av.pele]; e.cabelo = AV_CABELOS[av.cabelo]; e.estilo = av.estilo; e.oculos = av.oculos; e.idoso = e.idoso && av.cabelo === 6; e.bone = av.bone; e.boneCor = AV_CAMISAS[av.boneCor];
+  e.pele = AV_PELES[av.pele]; e.cabelo = AV_CABELOS[av.cabelo]; e.estilo = av.estilo; e.oculos = av.oculos; e.idoso = e.idoso && av.cabelo === 6; if (e.papel === 'acs' && !av.bone) { e.bone = true; e.boneCor = '#18a058'; } else { e.bone = av.bone; e.boneCor = AV_CAMISAS[av.boneCor]; }
   if (a.k === 'res') { e.camisa = AV_CAMISAS[av.camisa]; e.vestido = av.vestido && e.feminino && (e.idade || 30) >= 12; }
   else { e.feminino = av.feminino; } // profissionais mantêm o uniforme do papel
   return e;
@@ -4887,6 +4892,7 @@ function criarRenderer(canvas, getEstado, hooks) {
       if (a.fig && a.fig.agro) { e.camisa = ['#c8b27a', '#8aa86a', '#d9c49a'][(h >> 8) % 3]; e.calca = '#5a4a3a'; }
     } else {
       e.papel = a.papel; e.feminino = (h >> 3) % 2 === 0; e.estilo = e.feminino ? 2 : 0;
+      if (a.papel === 'acs') { e.bone = true; e.boneCor = '#18a058'; } // boné do uniforme do agente comunitário
       e.camisa = { medico: '#f8fafc', tecnico: '#3b8be0', enfermeiro: '#2cb6a4', acs: '#18a058', cuidador: '#a78bfa' }[a.papel];
       e.calca = { medico: '#3a4a63', tecnico: '#2d6ab3', enfermeiro: '#1f8f81', acs: '#30424f', cuidador: '#4b5563' }[a.papel];
       if (a.papel === 'cuidador') { e.feminino = true; e.estilo = 2; }
@@ -4925,7 +4931,6 @@ function criarRenderer(canvas, getEstado, hooks) {
     if (e.estilo === 2) { parte(gEsf, cab, 0.17, 0.11, 0.17, 0, 0.27, -0.015, cabeca); parte(gEsf, cab, 0.08, 0.08, 0.08, 0, 0.38, -0.08, cabeca); parte(gCaixa, cab, 0.3, 0.12, 0.1, 0, 0.18, -0.1, cabeca); }
     if (e.estilo === 4) for (let n = 0; n < 7; n++) { const ang = (n / 7) * Math.PI * 2; parte(gEsf, cab, 0.075, 0.075, 0.075, Math.cos(ang) * 0.13, 0.28 + (n % 2) * 0.03, Math.sin(ang) * 0.12 - 0.02, cabeca); }
     }
-    if (e.papel === 'acs') { parte(gEsf, '#18a058', 0.18, 0.1, 0.18, 0, 0.27, -0.01, cabeca); parte(gCaixa, '#18a058', 0.26, 0.03, 0.14, 0, 0.24, 0.13, cabeca); }
     // rosto
     parte(gEsf, '#1f2937', 0.025, 0.03, 0.02, -0.065, 0.2, 0.15, cabeca); parte(gEsf, '#1f2937', 0.025, 0.03, 0.02, 0.065, 0.2, 0.15, cabeca);
     const boca = parte(gCaixa, '#8a3a3a', 0.06, 0.015, 0.02, 0, 0.1, 0.16, cabeca);
@@ -5840,6 +5845,7 @@ function criarRenderer2D(canvas, getEstado, hooks) {
       e.estilo = e.feminino ? 2 : 0;
       e.camisa = a.papel === 'medico' ? '#f8fafc' : a.papel === 'tecnico' ? '#3b8be0' : '#18a058';
       e.calca = a.papel === 'medico' ? '#3a4a63' : a.papel === 'tecnico' ? '#2d6ab3' : '#30424f';
+      if (a.papel === 'acs') { e.bone = true; e.boneCor = '#18a058'; }
       if (a.papel === 'cuidador') { e.camisa = '#a78bfa'; e.calca = '#4b5563'; e.feminino = true; e.estilo = 2; }
     }
     return aplicaAvatar(e, S, a);
@@ -5922,7 +5928,6 @@ function criarRenderer2D(canvas, getEstado, hooks) {
     else if (e.estilo === 4) { for (let n = 0; n < 7; n++) { const ang = Math.PI * (1.0 + n / 6); ctx.beginPath(); ctx.arc(Math.cos(ang) * hr * 0.95, cy - 1 + Math.sin(ang) * hr * 0.95, 3.6, 0, 7); ctx.fill(); } nuca(); }
     else { ctx.beginPath(); ctx.arc(0, cy - 1.2, hr + 0.8, Math.PI * 0.98, Math.PI * 2.02); ctx.fill(); nuca(); }
     if (e.bone) { ctx.fillStyle = e.boneCor || '#2563eb'; ctx.beginPath(); ctx.arc(0, cy - 1.5, hr + 1.2, Math.PI, Math.PI * 2); ctx.fill(); if (!costas) ctx.fillRect(-hr - 1, cy - 2.5, hr * 2 + 5, 2.5); }
-    if (e.papel === 'acs') { ctx.fillStyle = '#18a058'; ctx.beginPath(); ctx.arc(0, cy - 2, hr + 1.2, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(-hr - 1, cy - 2.5, hr * 2 + 6, 2.5); }
     if (!costas) {
       const ex = 2.6 + (1 - s) * 1.2;
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-ex + 1.8, cy + 0.5, 2.1, 2.5, 0, 0, 7); ctx.ellipse(ex + 1.8, cy + 0.5, 2.1, 2.5, 0, 0, 7); ctx.fill();
@@ -6622,7 +6627,7 @@ function montaPainel(forcar = false) {
       ${(() => { const af = afazeresDoDia(W, S, cfg); const pend = papel() === 'enfermeiro' ? pedidosPendentes(W).length : 0; return af.aberto ? `<div class="alerta-sint af">📋 Afazeres do dia: <b>${af.feitos}/${af.total}</b>${pend ? ` · 📥 <b>${pend} pedido(s)</b> da equipe` : ''}</div>` : ''; })()}
       <div class="c-btns um"><button class="btn primario" data-act="abrir-acoes">🎬 Ações…</button></div>
       <div class="c-btns" style="grid-template-columns:repeat(2,1fr)">
-        ${papel() === 'acs' ? '<button class="btn peq" data-act="abrir-territorio">🏘️ Minhas famílias</button>' + (bloq('mutirao') ? '<button class="btn peq" data-act="abrir-acoes">🎬 Ações…</button>' : '<button class="btn peq" data-act="cartao-mutirao">🧹 Mutirão</button>')
+        ${papel() === 'acs' ? '<button class="btn peq" data-act="abrir-territorio">🏘️ Minhas famílias</button>' + (bloq('mutirao') ? '' : '<button class="btn peq" data-act="cartao-mutirao">🧹 Mutirão</button>')
     : `<button class="btn peq" data-act="abrir-fila">📋 Fila de espera</button><button class="btn peq" data-act="abrir-atend" ${at ? '' : 'disabled'}>🩺 Atendimento atual</button>`}
       </div>`;
   }
@@ -6663,12 +6668,13 @@ function dicaDoMomento() {
   }
   return null;
 }
+let dicaDesde = 0;
 function atualizaDica() {
   const el = $('#dica');
   const txt = aba === 'mundo' && !folha && !menu && !painelOculto ? dicaDoMomento() : null;
   if (!txt) { el.hidden = true; return; }
-  if (el.dataset.t !== txt) { el.innerHTML = txt; el.dataset.t = txt; }
-  el.hidden = false;
+  if (el.dataset.t !== txt) { el.innerHTML = txt; el.dataset.t = txt; dicaDesde = Date.now(); }
+  el.hidden = Date.now() - dicaDesde > 14000; // a dica some sozinha para liberar a tela do jogo
 }
 
 /* ---------- Telas de lista ---------- */
@@ -7195,7 +7201,7 @@ function folhaDemos() {
 
 function folhaSobre() {
   return `<div class="folha-topo"><h2>Sobre</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>
-    <div class="card"><p>Saudedavida - SV · protótipo v1.9 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
+    <div class="card"><p>Saudedavida - SV · protótipo v1.9.1 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
     <p class="dica-t">Fora do escopo: óbitos, gestação, puericultura, vacinação, outras doenças e papéis de gestão.</p></div>
     <p class="aviso">Jogo educativo. Não substitui avaliação, diagnóstico ou tratamento por profissionais de saúde.</p>
     <div class="card" style="margin-top:10px"><p>Gráficos: <b>${R && R.modo === '3d' ? '3D' : '2D simples'}</b>${R && R.motivo ? ' <span class="dica-t">(' + R.motivo + ')</span>' : ''}</p>
@@ -7494,7 +7500,6 @@ function quadro(t) {
       const pausado = folha && ['relatorio', 'intro', 'cenarios', 'personagem'].includes(folha.tipo);
       if (vel > 0 && !pausado) { if (passoMundo(W, S, cfg, dt * vel * minutosPorSegundo(S, S.jogador.modo === 'profissional'))) aoVirarMes(); }
       const a = meuAgente();
-      { const bt = document.getElementById('achar'); if (bt) bt.hidden = !(aba === 'mundo' && S.jogador && S.jogador.seguir === false); }
       if (aba === 'mundo') { if (S.jogador.seguir && a && a.vis) R.seguirAlvo(a.x, a.y, 0.1); R.desenha(t); if (R.modo === '3d' && ++window.__quadros3d === 60) { try { localStorage.setItem('saude-sim-3d', 'ok'); } catch (e) { /* ok */ } } }
       if (t - ultimoUI > 250) {
         ultimoUI = t;
