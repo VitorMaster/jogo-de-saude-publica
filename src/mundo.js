@@ -677,7 +677,7 @@ function passoMorador(W, S, cfg, a, dt) {
 
   if (a.pausa > 0) { a.pausa -= dt; } // conversando com um profissional
   else if (a.path.length) {
-    mover(a, dt, W.vel * (a.pend && a.pend.bike ? 2.2 : 1));
+    mover(a, dt, W.vel * (a.pend && a.pend.bike ? 1.3 : 1));
     c.exMin += dt * 0.25;
     if (a.pend && a.pend.bike) c.exMin += dt * 0.6;
     if (a.pend && a.pend.andar) c.exMin += dt * 0.5;

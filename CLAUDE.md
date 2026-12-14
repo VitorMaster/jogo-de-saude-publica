@@ -124,3 +124,11 @@ Aberto / ideias: confirmar abertura no iPhone do usuário; casas maiores com mai
 - **Ações** (`ACOES`): `spinning`, `danca`, `pedalar` (rota longa de bicicleta, 2,2× mais rápida, `def.bike`/`a.pend.bike`), `doces` (conta como refeição ruim, `c.fast += 1.5`). Pesos por cenário em `cenarios.json › mundo.lazer` (academia/spinning/danca/bicicleta/pesca/doces) e pela renda da família (academia e spinning pagos: baixa 0,35 / média 1 / alta 1,4). Rural: pesca e bicicleta favorecidas, sem spinning.
 - Nível: danca/doces nível 2, spinning/pedalar nível 3. Render 3D: modelos `y/d/b/c`, poses `danca`/`pedalar` (bicicleta no personagem); 2D só desenha os objetos. 99 testes.
 - **v1.9.1** (ajustes vistos no iPhone): botão flutuante 📍 removido (só o da barra lateral); barra lateral em 2 colunas, rolável; margens de área segura (topo/rodapé) limitadas para sobrar tela ao jogo; dica do mapa some após 14 s; o boné do agente comunitário agora é o `bone` verde (sem cabelo por cima, mesmo com cabelo cacheado).
+
+## Metrópole densa, prédios e boné opcional (v1.9.2)
+- **Boné 100% opcional**: nem o ACS força mais o boné (`aplicaAvatar` só repassa `av.bone`); sem boné o cabelo aparece normalmente.
+- **Bicicleta** mais lenta (1,3× em vez de 2,2×).
+- **Gaivotas** (9, corpo/cabeça/bico/asas que batem) substituem os "drones" (pássaros simples).
+- **Metrópole 92x66** com 18 famílias (≈55 pessoas identificadas), sem casas baixas: só prédios de apartamentos (Edifício Aurora/Brisa/Cedro/Dália = 3 aptos geminados, campo `predio` no carimbo, ainda sem placa), mais academias, lanchonetes, farmácias, trabalho, padaria e praça. Interior mantém um apto e o rural nenhum.
+- Testes estatísticos reajustados (seed 9 na procura; enfermeira da metrópole pode ter dias só de atendimento). 99 testes.
+- Ideias abertas: placas com nome dos prédios, mais figurantes nas calçadas/prédios, mais lugares no interior/rural.

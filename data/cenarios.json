@@ -445,15 +445,15 @@
     }
    },
    "mapa": {
-    "w": 58,
-    "h": 46,
+    "w": 92,
+    "h": 66,
     "base": "c",
     "retangulos": [
      {
       "c": ".",
       "x": 0,
       "y": 12,
-      "w": 58,
+      "w": 92,
       "h": 3
      },
      {
@@ -461,7 +461,7 @@
       "x": 26,
       "y": 0,
       "w": 3,
-      "h": 46
+      "h": 66
      },
      {
       "c": ",",
@@ -481,7 +481,7 @@
       "c": ".",
       "x": 0,
       "y": 32,
-      "w": 58,
+      "w": 92,
       "h": 3
      },
      {
@@ -497,6 +497,27 @@
       "y": 37,
       "w": 2,
       "h": 8
+     },
+     {
+      "c": ".",
+      "x": 60,
+      "y": 0,
+      "w": 3,
+      "h": 66
+     },
+     {
+      "c": ".",
+      "x": 0,
+      "y": 50,
+      "w": 92,
+      "h": 3
+     },
+     {
+      "c": ",",
+      "x": 65,
+      "y": 54,
+      "w": 1,
+      "h": 1
      }
     ],
     "carimbos": [
@@ -578,6 +599,131 @@
       "x": 30,
       "y": 36,
       "flip": true
+     },
+     {
+      "m": "apto",
+      "x": 64,
+      "y": 16,
+      "casa": "almeida",
+      "predio": "Edifício Aurora"
+     },
+     {
+      "m": "apto",
+      "x": 71,
+      "y": 16,
+      "casa": "barbosa"
+     },
+     {
+      "m": "apto",
+      "x": 78,
+      "y": 16,
+      "casa": "carvalho"
+     },
+     {
+      "m": "apto",
+      "x": 64,
+      "y": 24,
+      "casa": "dias",
+      "flip": true,
+      "predio": "Edifício Brisa"
+     },
+     {
+      "m": "apto",
+      "x": 71,
+      "y": 24,
+      "casa": "ferreira",
+      "flip": true
+     },
+     {
+      "m": "apto",
+      "x": 78,
+      "y": 24,
+      "casa": "gomes",
+      "flip": true
+     },
+     {
+      "m": "apto",
+      "x": 2,
+      "y": 55,
+      "casa": "lima",
+      "predio": "Edifício Cedro"
+     },
+     {
+      "m": "apto",
+      "x": 9,
+      "y": 55,
+      "casa": "monteiro"
+     },
+     {
+      "m": "apto",
+      "x": 16,
+      "y": 55,
+      "casa": "nunes"
+     },
+     {
+      "m": "apto",
+      "x": 32,
+      "y": 55,
+      "casa": "pinto",
+      "predio": "Edifício Dália"
+     },
+     {
+      "m": "apto",
+      "x": 39,
+      "y": 55,
+      "casa": "ramos"
+     },
+     {
+      "m": "apto",
+      "x": 46,
+      "y": 55,
+      "casa": "teixeira"
+     },
+     {
+      "m": "academia",
+      "x": 64,
+      "y": 36,
+      "flip": true
+     },
+     {
+      "m": "trabalho",
+      "x": 79,
+      "y": 36,
+      "flip": true
+     },
+     {
+      "m": "lanche",
+      "x": 3,
+      "y": 44,
+      "flip": true
+     },
+     {
+      "m": "farmacia",
+      "x": 16,
+      "y": 44,
+      "flip": true
+     },
+     {
+      "m": "farmacia",
+      "x": 66,
+      "y": 44,
+      "flip": true
+     },
+     {
+      "m": "lanche",
+      "x": 79,
+      "y": 44,
+      "flip": true
+     },
+     {
+      "m": "trabalho",
+      "x": 66,
+      "y": 55
+     },
+     {
+      "m": "padaria",
+      "x": 79,
+      "y": 55
      }
     ],
     "objetos": [
@@ -735,6 +881,111 @@
       "t": "T",
       "x": 53,
       "y": 39
+     },
+     {
+      "t": "P",
+      "x": 70,
+      "y": 63
+     },
+     {
+      "t": "P",
+      "x": 73,
+      "y": 63
+     },
+     {
+      "t": "d",
+      "x": 78,
+      "y": 63
+     },
+     {
+      "t": "d",
+      "x": 80,
+      "y": 63
+     },
+     {
+      "t": "b",
+      "x": 84,
+      "y": 63
+     },
+     {
+      "t": "b",
+      "x": 86,
+      "y": 63
+     },
+     {
+      "t": "K",
+      "x": 76,
+      "y": 63
+     },
+     {
+      "t": "T",
+      "x": 66,
+      "y": 30
+     },
+     {
+      "t": "T",
+      "x": 84,
+      "y": 30
+     },
+     {
+      "t": "T",
+      "x": 61,
+      "y": 20
+     },
+     {
+      "t": "T",
+      "x": 88,
+      "y": 20
+     },
+     {
+      "t": "T",
+      "x": 90,
+      "y": 40
+     },
+     {
+      "t": "T",
+      "x": 63,
+      "y": 50
+     },
+     {
+      "t": "T",
+      "x": 30,
+      "y": 50
+     },
+     {
+      "t": "T",
+      "x": 24,
+      "y": 49
+     },
+     {
+      "t": "T",
+      "x": 60,
+      "y": 60
+     },
+     {
+      "t": "T",
+      "x": 90,
+      "y": 62
+     },
+     {
+      "t": "T",
+      "x": 1,
+      "y": 50
+     },
+     {
+      "t": "T",
+      "x": 28,
+      "y": 62
+     },
+     {
+      "t": "T",
+      "x": 50,
+      "y": 62
+     },
+     {
+      "t": "T",
+      "x": 88,
+      "y": 50
      }
     ]
    },
@@ -934,6 +1185,376 @@
        }
       ],
       "classe": "baixa"
+     },
+     {
+      "id": "almeida",
+      "nome": "Família Almeida",
+      "vinculo": [
+       25,
+       60
+      ],
+      "membros": [
+       {
+        "nome": "Carlos",
+        "idade": 63,
+        "sexo": "M",
+        "ocupacao": "aposentado",
+        "profissao": "Aposentado"
+       },
+       {
+        "nome": "Dora",
+        "idade": 61,
+        "sexo": "F",
+        "ocupacao": "aposentado",
+        "profissao": "Aposentada"
+       }
+      ],
+      "classe": "media"
+     },
+     {
+      "id": "barbosa",
+      "nome": "Família Barbosa",
+      "vinculo": [
+       25,
+       60
+      ],
+      "membros": [
+       {
+        "nome": "Rita",
+        "idade": 34,
+        "sexo": "F",
+        "ocupacao": "trabalho",
+        "profissao": "Atendente"
+       },
+       {
+        "nome": "Paulo",
+        "idade": 36,
+        "sexo": "M",
+        "ocupacao": "trabalho",
+        "profissao": "Motorista"
+       },
+       {
+        "nome": "Bia",
+        "idade": 9,
+        "sexo": "F",
+        "ocupacao": "escola",
+        "profissao": "Estudante"
+       },
+       {
+        "nome": "Davi",
+        "idade": 4,
+        "sexo": "M",
+        "ocupacao": "casa",
+        "profissao": "—"
+       }
+      ],
+      "classe": "baixa"
+     },
+     {
+      "id": "carvalho",
+      "nome": "Família Carvalho",
+      "vinculo": [
+       30,
+       55
+      ],
+      "membros": [
+       {
+        "nome": "Helena",
+        "idade": 72,
+        "sexo": "F",
+        "ocupacao": "aposentado",
+        "profissao": "Aposentada"
+       },
+       {
+        "nome": "Jorge",
+        "idade": 75,
+        "sexo": "M",
+        "ocupacao": "aposentado",
+        "profissao": "Aposentado"
+       },
+       {
+        "nome": "Lia",
+        "idade": 40,
+        "sexo": "F",
+        "ocupacao": "trabalho",
+        "profissao": "Professora"
+       }
+      ],
+      "classe": "media"
+     },
+     {
+      "id": "dias",
+      "nome": "Família Dias",
+      "vinculo": [
+       35,
+       60
+      ],
+      "membros": [
+       {
+        "nome": "Marcos",
+        "idade": 45,
+        "sexo": "M",
+        "ocupacao": "trabalho",
+        "profissao": "Contador"
+       },
+       {
+        "nome": "Sônia",
+        "idade": 43,
+        "sexo": "F",
+        "ocupacao": "trabalho",
+        "profissao": "Professora"
+       },
+       {
+        "nome": "Caio",
+        "idade": 16,
+        "sexo": "M",
+        "ocupacao": "escola",
+        "profissao": "Estudante"
+       }
+      ],
+      "classe": "alta"
+     },
+     {
+      "id": "ferreira",
+      "nome": "Família Ferreira",
+      "vinculo": [
+       35,
+       60
+      ],
+      "membros": [
+       {
+        "nome": "Ivone",
+        "idade": 68,
+        "sexo": "F",
+        "ocupacao": "aposentado",
+        "profissao": "Aposentada"
+       },
+       {
+        "nome": "Rafael",
+        "idade": 31,
+        "sexo": "M",
+        "ocupacao": "trabalho",
+        "profissao": "Entregador"
+       }
+      ],
+      "classe": "baixa"
+     },
+     {
+      "id": "gomes",
+      "nome": "Família Gomes",
+      "vinculo": [
+       30,
+       60
+      ],
+      "membros": [
+       {
+        "nome": "Lúcio",
+        "idade": 52,
+        "sexo": "M",
+        "ocupacao": "trabalho",
+        "profissao": "Operário"
+       },
+       {
+        "nome": "Vera",
+        "idade": 50,
+        "sexo": "F",
+        "ocupacao": "trabalho",
+        "profissao": "Cozinheira"
+       },
+       {
+        "nome": "Nina",
+        "idade": 19,
+        "sexo": "F",
+        "ocupacao": "escola",
+        "profissao": "Estudante"
+       },
+       {
+        "nome": "Téo",
+        "idade": 13,
+        "sexo": "M",
+        "ocupacao": "escola",
+        "profissao": "Estudante"
+       }
+      ],
+      "classe": "baixa"
+     },
+     {
+      "id": "lima",
+      "nome": "Família Lima",
+      "vinculo": [
+       35,
+       50
+      ],
+      "membros": [
+       {
+        "nome": "Sérgio",
+        "idade": 58,
+        "sexo": "M",
+        "ocupacao": "trabalho",
+        "profissao": "Contador"
+       },
+       {
+        "nome": "Marta",
+        "idade": 57,
+        "sexo": "F",
+        "ocupacao": "casa",
+        "profissao": "—"
+       }
+      ],
+      "classe": "alta"
+     },
+     {
+      "id": "monteiro",
+      "nome": "Família Monteiro",
+      "vinculo": [
+       35,
+       55
+      ],
+      "membros": [
+       {
+        "nome": "Elisa",
+        "idade": 29,
+        "sexo": "F",
+        "ocupacao": "trabalho",
+        "profissao": "Designer"
+       },
+       {
+        "nome": "Bruno",
+        "idade": 33,
+        "sexo": "M",
+        "ocupacao": "trabalho",
+        "profissao": "Atendente"
+       },
+       {
+        "nome": "Alice",
+        "idade": 2,
+        "sexo": "F",
+        "ocupacao": "casa",
+        "profissao": "—"
+       }
+      ],
+      "classe": "media"
+     },
+     {
+      "id": "nunes",
+      "nome": "Família Nunes",
+      "vinculo": [
+       35,
+       55
+      ],
+      "membros": [
+       {
+        "nome": "Osvaldo",
+        "idade": 79,
+        "sexo": "M",
+        "ocupacao": "aposentado",
+        "profissao": "Aposentado"
+       }
+      ],
+      "classe": "baixa"
+     },
+     {
+      "id": "pinto",
+      "nome": "Família Pinto",
+      "vinculo": [
+       25,
+       55
+      ],
+      "membros": [
+       {
+        "nome": "Cláudia",
+        "idade": 47,
+        "sexo": "F",
+        "ocupacao": "trabalho",
+        "profissao": "Cozinheira"
+       },
+       {
+        "nome": "Wagner",
+        "idade": 49,
+        "sexo": "M",
+        "ocupacao": "trabalho",
+        "profissao": "Motorista"
+       },
+       {
+        "nome": "Duda",
+        "idade": 15,
+        "sexo": "F",
+        "ocupacao": "escola",
+        "profissao": "Estudante"
+       }
+      ],
+      "classe": "media"
+     },
+     {
+      "id": "ramos",
+      "nome": "Família Ramos",
+      "vinculo": [
+       35,
+       50
+      ],
+      "membros": [
+       {
+        "nome": "Zilda",
+        "idade": 66,
+        "sexo": "F",
+        "ocupacao": "aposentado",
+        "profissao": "Aposentada"
+       },
+       {
+        "nome": "Heitor",
+        "idade": 38,
+        "sexo": "M",
+        "ocupacao": "trabalho",
+        "profissao": "Operário"
+       },
+       {
+        "nome": "Maya",
+        "idade": 8,
+        "sexo": "F",
+        "ocupacao": "escola",
+        "profissao": "Estudante"
+       }
+      ],
+      "classe": "baixa"
+     },
+     {
+      "id": "teixeira",
+      "nome": "Família Teixeira",
+      "vinculo": [
+       30,
+       50
+      ],
+      "membros": [
+       {
+        "nome": "Fábio",
+        "idade": 41,
+        "sexo": "M",
+        "ocupacao": "trabalho",
+        "profissao": "Designer"
+       },
+       {
+        "nome": "Lara",
+        "idade": 39,
+        "sexo": "F",
+        "ocupacao": "trabalho",
+        "profissao": "Professora"
+       },
+       {
+        "nome": "Enzo",
+        "idade": 11,
+        "sexo": "M",
+        "ocupacao": "escola",
+        "profissao": "Estudante"
+       },
+       {
+        "nome": "Mel",
+        "idade": 6,
+        "sexo": "F",
+        "ocupacao": "escola",
+        "profissao": "Estudante"
+       }
+      ],
+      "classe": "alta"
      }
     ]
    },
@@ -980,6 +1601,33 @@
      "y": 28,
      "w": 5,
      "h": 3
+    },
+    {
+     "t": "predio",
+     "x": 64,
+     "y": 0,
+     "w": 8,
+     "h": 3,
+     "alt": 12,
+     "cor": "#b4c4a8"
+    },
+    {
+     "t": "predio",
+     "x": 73,
+     "y": 0,
+     "w": 8,
+     "h": 3,
+     "alt": 9,
+     "cor": "#d4b8a8"
+    },
+    {
+     "t": "predio",
+     "x": 82,
+     "y": 0,
+     "w": 9,
+     "h": 3,
+     "alt": 15,
+     "cor": "#9fb0c8"
     }
    ]
   },

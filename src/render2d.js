@@ -404,7 +404,6 @@ export function criarRenderer2D(canvas, getEstado, hooks) {
       e.estilo = e.feminino ? 2 : 0;
       e.camisa = a.papel === 'medico' ? '#f8fafc' : a.papel === 'tecnico' ? '#3b8be0' : '#18a058';
       e.calca = a.papel === 'medico' ? '#3a4a63' : a.papel === 'tecnico' ? '#2d6ab3' : '#30424f';
-      if (a.papel === 'acs') { e.bone = true; e.boneCor = '#18a058'; }
       if (a.papel === 'cuidador') { e.camisa = '#a78bfa'; e.calca = '#4b5563'; e.feminino = true; e.estilo = 2; }
     }
     return aplicaAvatar(e, S, a);

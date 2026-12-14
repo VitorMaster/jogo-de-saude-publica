@@ -900,7 +900,13 @@ export function criarRenderer(canvas, getEstado, hooks) {
     cena.add(grupo);
     // vida: aves, nuvens, pás do moinho, animais
     const vida = { aves: [], nuvens: [], pas: [], animais: [], vapor: [], agua: [], fumaca: [], jatos: [] };
-    for (let n = 0; n < 6; n++) { const ave = new THREE.Group(); const corpo = new THREE.Mesh(gCaixa, mat('#f4f4f4')); corpo.scale.set(0.35, 0.1, 0.12); const asa = new THREE.Mesh(gCaixa, mat('#e6e6e6')); asa.scale.set(0.08, 0.02, 0.6); ave.add(corpo, asa); ave.userData.asa = asa; grupo.add(ave); vida.aves.push({ g: ave, ang: n * 1.1, r: 14 + n * 3, alt: 15 + (n % 3) * 2.5, vel: 0.16 + n * 0.015 }); }
+    for (let n = 0; n < 9; n++) { // gaivotas: corpo, cabeça, bico, cauda e duas asas que batem
+      const ave = new THREE.Group(), cor = n % 4 === 3 ? '#4b5563' : '#f5f5f2', ponta = n % 4 === 3 ? '#1f2937' : '#8b95a1';
+      const pv = (geo, hex, sx, sy, sz, x, y, z, pai) => { const m = new THREE.Mesh(geo, mat(hex)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); (pai || ave).add(m); return m; };
+      pv(gEsf, cor, 0.3, 0.12, 0.13, 0, 0, 0); pv(gEsf, cor, 0.085, 0.085, 0.085, 0.3, 0.04, 0); pv(gCaixa, '#f59e0b', 0.12, 0.03, 0.04, 0.42, 0.03, 0); pv(gCaixa, cor, 0.2, 0.02, 0.12, -0.36, 0.0, 0);
+      const asas = [1, -1].map((lado) => { const w = new THREE.Group(); w.position.set(0.02, 0.05, lado * 0.09); pv(gCaixa, cor, 0.24, 0.02, 0.36, 0, 0, lado * 0.18, w); pv(gCaixa, ponta, 0.2, 0.02, 0.3, -0.03, 0, lado * 0.5, w); ave.add(w); return w; });
+      ave.scale.setScalar(2.1); ave.userData.asas = asas; grupo.add(ave); vida.aves.push({ g: ave, ang: n * 0.75, r: 13 + n * 2.6, alt: 13 + (n % 4) * 2.2, vel: 0.12 + n * 0.012, fase: n * 1.7 });
+    }
     for (let n = 0; n < 7; n++) {
       const nuv = new THREE.Group();
       for (let k = 0; k < 4; k++) { const e = new THREE.Mesh(gEsf, new THREE.MeshLambertMaterial({ color: 0xffffff, fog: false })); e.scale.set(2.4 - k * 0.3, 1.2 - k * 0.1, 1.6); e.position.set(k * 2.0 - 3, (k % 2) * 0.3, (k % 3) * 0.5); nuv.add(e); }
@@ -1008,7 +1014,6 @@ export function criarRenderer(canvas, getEstado, hooks) {
       if (a.fig && a.fig.agro) { e.camisa = ['#c8b27a', '#8aa86a', '#d9c49a'][(h >> 8) % 3]; e.calca = '#5a4a3a'; }
     } else {
       e.papel = a.papel; e.feminino = (h >> 3) % 2 === 0; e.estilo = e.feminino ? 2 : 0;
-      if (a.papel === 'acs') { e.bone = true; e.boneCor = '#18a058'; } // boné do uniforme do agente comunitário
       e.camisa = { medico: '#f8fafc', tecnico: '#3b8be0', enfermeiro: '#2cb6a4', acs: '#18a058', cuidador: '#a78bfa' }[a.papel];
       e.calca = { medico: '#3a4a63', tecnico: '#2d6ab3', enfermeiro: '#1f8f81', acs: '#30424f', cuidador: '#4b5563' }[a.papel];
       if (a.papel === 'cuidador') { e.feminino = true; e.estilo = 2; }
@@ -1257,7 +1262,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
     for (let n = ij; n < vida.jatos.length; n++) vida.jatos[n].visible = false;
     // aves, nuvens, moinhos, animais
     const alvoAves = new THREE.Vector3(W.w / 2, 0, W.h / 2);
-    for (const av of vida.aves) { av.ang += av.vel * dt; av.g.position.set(alvoAves.x + Math.cos(av.ang) * av.r * 1.5, av.alt, alvoAves.z + Math.sin(av.ang) * av.r); av.g.rotation.y = -av.ang; av.g.userData.asa.rotation.z = Math.sin(agora / 90 + av.ang * 3) * 0.6; av.g.visible = noiteF < 0.8; }
+    for (const av of vida.aves) { av.ang += av.vel * dt; av.g.position.set(alvoAves.x + Math.cos(av.ang) * av.r * 1.5, av.alt, alvoAves.z + Math.sin(av.ang) * av.r); av.g.rotation.y = -av.ang; { const f = Math.sin(agora / 140 + av.fase) * (0.35 + 0.45 * Math.max(0, Math.sin(agora / 2600 + av.fase))), asas = av.g.userData.asas; asas[0].rotation.x = f; asas[1].rotation.x = -f; av.g.position.y += Math.sin(agora / 700 + av.fase) * 0.4; } av.g.visible = noiteF < 0.8; }
     for (const n of vida.nuvens) { n.g.position.x += n.v * dt; if (n.g.position.x > W.w + 50) n.g.position.x = -40; n.g.visible = true; }
     for (const p of vida.pas) p.rotation.z -= dt * 0.9;
     { // figurantes: só em horário de trabalho (dias úteis), na UBS vizinha etc.

@@ -21,7 +21,7 @@ export function avatarSig(S, a) { return a && a.jogador && S.jogador && S.jogado
 export function aplicaAvatar(e, S, a) {
   if (!a || !a.jogador || !S.jogador || !S.jogador.avatar) return e;
   const av = avatarOk(S.jogador.avatar, e.feminino);
-  e.pele = AV_PELES[av.pele]; e.cabelo = AV_CABELOS[av.cabelo]; e.estilo = av.estilo; e.oculos = av.oculos; e.idoso = e.idoso && av.cabelo === 6; if (e.papel === 'acs' && !av.bone) { e.bone = true; e.boneCor = '#18a058'; } else { e.bone = av.bone; e.boneCor = AV_CAMISAS[av.boneCor]; }
+  e.pele = AV_PELES[av.pele]; e.cabelo = AV_CABELOS[av.cabelo]; e.estilo = av.estilo; e.oculos = av.oculos; e.idoso = e.idoso && av.cabelo === 6; e.bone = av.bone; e.boneCor = AV_CAMISAS[av.boneCor];
   if (a.k === 'res') { e.camisa = AV_CAMISAS[av.camisa]; e.vestido = av.vestido && e.feminino && (e.idade || 30) >= 12; }
   else { e.feminino = av.feminino; } // profissionais mantêm o uniforme do papel
   return e;
