@@ -137,3 +137,9 @@ Aberto / ideias: confirmar abertura no iPhone do usuário; casas maiores com mai
 - **Gaivotas**: 3, metade do tamanho, voo em **linha reta** com o bico (+x) apontando para o destino; ao sair do mapa reaparecem do lado oposto.
 - **Animais** bem mais lentos (cães 1,1, gatos 0,7, vacas 0,1, demais 0,15).
 - **Barra lateral** volta a ser **uma coluna** que se estende pela altura da tela (`.ferr` com `space-between`, botões flexíveis de 26–40 px), sem rolagem.
+
+## Divisórias, prédios e ritmo (v1.9.4)
+- **Cabelo cacheado** (estilo 4) sem boné ganha uma calota central: a cabeça fica toda coberta (antes ficava só o anel, parecendo careca).
+- **Divisórias internas** das casas agora são altas (2,7) e ficam em malhas separadas por pedaço de 4x4 (`paredes.divisorias`); só **baixam** (escala Y → 0,19, suave) quando a câmera/jogador está a menos de ~5,5 casas dentro do mesmo lugar. Paredes externas seguem a regra dos quadrantes.
+- **Prédios de apartamentos**: carimbos com `predio` (copiado para `info.predio` em `mundo.js`) ganham uma torre de 4 andares atrás das unidades (janelas acesas/apagadas nas 4 faces) e placa com o nome; as unidades do térreo continuam visíveis. Metrópole: Aurora, Brisa, Cedro, Dália; interior: Edifício Santos; rural: nenhum.
+- **Ritmo**: `W.vel` (caminhada) × 0,7 — só o deslocamento, o relógio do jogo não mudou; animais mais lentos ainda (cães 0,6, gatos 0,4, vacas 0,05, demais 0,08). Testes relaxados onde o deslocamento mais lento muda a estatística. 99 testes.

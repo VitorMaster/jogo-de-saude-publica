@@ -338,14 +338,15 @@ export function criarRenderer(canvas, getEstado, hooks) {
 
   /** Paredes finas: altas no fundo, baixas no lado da câmera (recorte), meias nas divisórias. */
   function construirParedes(W, rv, quad) {
-    const M = new Malha();
+    const Mext = new Malha();
+    const internas = new Map(); // divisórias internas: altas, e só baixam quando alguém está perto (por pedaço de 4x4)
     const vidrosPorLugar = new Map();
     const baixas = QUADRANTES_BAIXOS[quad];
     const T = 0.26;
     const alt = (l, i, j) => {
       if (paredesBaixas) return 0.5;
       const bordas = []; if (j === l.y) bordas.push('N'); if (j === l.y + l.h - 1) bordas.push('S'); if (i === l.x) bordas.push('W'); if (i === l.x + l.w - 1) bordas.push('E');
-      if (!bordas.length) return 1.35;
+      if (!bordas.length) return 2.7;
       return bordas.some((b) => !baixas.includes(b)) ? 2.7 : 0.5;
     };
     const ehPar = (x, y) => { const c = terr(W, x, y); return c === '#' || c === '+'; };
@@ -356,6 +357,9 @@ export function criarRenderer(canvas, getEstado, hooks) {
       if (ln < 0) continue;
       const l = W.lugares[ln], cor = corParede(l);
       const h = alt(l, i, j);
+      const interno = !(j === l.y || j === l.y + l.h - 1 || i === l.x || i === l.x + l.w - 1);
+      let M = Mext;
+      if (interno && !paredesBaixas) { const k = `${ln}:${i >> 2}:${j >> 2}`; if (!internas.has(k)) internas.set(k, { M: new Malha(), ln, cx: (i >> 2) * 4 + 2, cz: (j >> 2) * 4 + 2 }); M = internas.get(k).M; }
       const cx = i + 0.5, cz = j + 0.5;
       const L = ehPar(i - 1, j), R = ehPar(i + 1, j), U = ehPar(i, j - 1), D = ehPar(i, j + 1);
       const horiz = (L || R) && !(U || D), vert = (U || D) && !(L || R);
@@ -390,7 +394,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
       if (U) M.caixa(cx, h, j + 0.25, T + 0.05, 0.05, 0.5, topo);
       if (D) M.caixa(cx, h, j + 0.75, T + 0.05, 0.05, 0.5, topo);
       // janelas (paredes altas retas) e quadros
-      if (h > 2 && (horiz || vert)) {
+      if (h > 2 && !interno && (horiz || vert)) {
         const r = ruido(i, j, 5);
         const comJanela = l.modelo === 'ubs' ? r > 0.45 : r > 0.55;
         if (comJanela) {
@@ -404,14 +408,17 @@ export function criarRenderer(canvas, getEstado, hooks) {
         }
       }
     }
-    const malha = M.pronta(new THREE.MeshLambertMaterial({ vertexColors: true }), true, true);
+    const malha = Mext.pronta(new THREE.MeshLambertMaterial({ vertexColors: true }), true, true);
+    const matInt = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const divisorias = [];
+    for (const d of internas.values()) { const m = d.M.pronta(matInt, true, true); m.userData.d = d; divisorias.push(m); }
     const vidros = [];
     for (const [ln, vg] of vidrosPorLugar) {
       const m = vg.pronta(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.55, emissive: 0x000000 }), false, false);
       m.userData.lugar = ln;
       vidros.push(m);
     }
-    return { malha, vidros };
+    return { malha, vidros, divisorias };
   }
 
   /* ---------- móveis ---------- */
@@ -826,6 +833,25 @@ export function criarRenderer(canvas, getEstado, hooks) {
       return false;
     };
     const rodeia = (x0, z0, w, h) => { const c = []; for (const m of [0.5, 1.5, 2.5]) { for (let k = 0; k <= 4; k++) { const fx = x0 + (w * k) / 4, fz = z0 + (h * k) / 4; c.push([fx, z0 + h + m], [x0 + w + m, fz], [fx, z0 - m], [x0 - m, fz]); } } return c.map(([a2, b2]) => [Math.floor(a2) + 0.5, Math.floor(b2) + 0.5]); };
+    { // prédios de apartamentos: os andares de cima se erguem atrás das unidades do térreo (as unidades continuam visíveis)
+      const grupos = {};
+      for (const l of W.lugares) if (l.predio) (grupos[l.predio] = grupos[l.predio] || []).push(l);
+      for (const nome of Object.keys(grupos)) {
+        const us = grupos[nome], bx0 = Math.min(...us.map((u) => u.x)), bx1 = Math.max(...us.map((u) => u.x + u.w)), bz0 = Math.min(...us.map((u) => u.y)), bz1 = Math.max(...us.map((u) => u.y + u.h));
+        const flip = us[0].porta && us[0].porta.y === us[0].y, zb = flip ? bz1 - 1.6 : bz0, zf = flip ? bz1 : bz0 + 1.6;
+        const andares = 4, A0 = 2.75, AH = 2.5, cor = ['#d9c9a8', '#c9d3dc', '#e0c4b4', '#cfd8c4'][hashR(nome) % 4];
+        M.caixa((bx0 + bx1) / 2, A0, (zb + zf) / 2, bx1 - bx0 - 0.1, andares * AH, zf - zb, cor);
+        M.caixa((bx0 + bx1) / 2, A0 + andares * AH, (zb + zf) / 2, bx1 - bx0 + 0.1, 0.25, zf - zb + 0.1, escCor(cor, 0.7));
+        for (let f = 0; f < andares; f++) {
+          const y = A0 + f * AH + 0.7;
+          for (let k = 0.6; k < bx1 - bx0 - 0.5; k += 1.3) {
+            for (const zz of [zb - 0.02, zf + 0.02]) { const acesa = ruido(bx0 + k * 7, f * 13 + zz, 9) > 0.6; M.caixa(bx0 + k + 0.3, y, zz, 0.8, 1.0, 0.05, acesa ? '#ffe9a8' : '#6d8fb0'); }
+          }
+          for (const xx of [bx0 - 0.02, bx1 + 0.02 - 0.1]) for (const kz of [zb + 0.4]) { const acesa = ruido(xx * 3, f * 11, 9) > 0.6; M.caixa(xx + 0.05, y, kz + 0.4, 0.05, 1.0, 0.7, acesa ? '#ffe9a8' : '#6d8fb0'); }
+        }
+        extras.texturasPlaca.push({ x: (bx0 + bx1) / 2, y: 2.35, z: flip ? zb - 0.06 : zf + 0.06, icone: '🏢', texto: nome, rot: flip ? Math.PI : 0, placa: true });
+      }
+    }
     for (const d of W.decoracao || []) {
       if (d.t === 'lago') placaLocal('🎣', 'Lago · pesca', rodeia(d.x, d.y, d.w, d.h));
       else if (d.t === 'hospital') placaLocal('🏥', 'UPA / Hospital', rodeia(d.x, d.y, d.w, d.h));
@@ -892,7 +918,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
     const grupo = new THREE.Group();
     grupo.add(construirTerreno(W, cfg, rv));
     const paredes = construirParedes(W, rv, quad);
-    grupo.add(paredes.malha); paredes.vidros.forEach((v) => grupo.add(v));
+    grupo.add(paredes.malha); paredes.vidros.forEach((v) => grupo.add(v)); paredes.divisorias.forEach((v) => grupo.add(v));
     const moveis = construirMoveis(W, cfg, rv);
     grupo.add(moveis.malha); moveis.dinamicos.forEach((d) => grupo.add(d));
     const decor = construirDecoracao(W, cfg, rv);
@@ -972,7 +998,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
           const cauda = pt(gCaixa, cor, 0.05, tp === 'cao' ? 0.05 : 0.32, tp === 'cao' ? 0.26 : 0.05, 0, tp === 'cao' ? 0.4 : 0.45, -0.3);
           for (const [dx, dz] of [[-0.07, -0.17], [0.07, -0.17], [-0.07, 0.17], [0.07, 0.17]]) pt(gCaixa, corHex(cor, 0.85), 0.06, 0.2, 0.06, dx, 0.1, dz);
           g.position.set(porta.fora.x + 0.5 + n * 0.8, 0, porta.fora.y + 1.2); grupo.add(g);
-          vida.pets.push({ g, tp, cauda, casa: c.casa, porta, alvo: { x: g.position.x, z: g.position.z }, t: 0, v: tp === 'cao' ? 1.1 : 0.7, hh });
+          vida.pets.push({ g, tp, cauda, casa: c.casa, porta, alvo: { x: g.position.x, z: g.position.z }, t: 0, v: tp === 'cao' ? 0.6 : 0.4, hh });
         });
       }); }
     // figurantes: mais gente trabalhando nos locais de trabalho (proporcional ao porte do cenário)
@@ -1050,6 +1076,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
         if (e.estilo === 0 || e.estilo === 3) { parte(gEsf, cab, 0.17, e.estilo === 3 ? 0.09 : 0.11, 0.17, 0, 0.27, -0.015, cabeca); parte(gCaixa, cab, 0.3, 0.1, 0.1, 0, 0.18, -0.1, cabeca); }
     if (e.estilo === 1) { parte(gEsf, cab, 0.18, 0.14, 0.18, 0, 0.26, -0.02, cabeca); parte(gCaixa, cab, 0.34, 0.4, 0.1, 0, 0.05, -0.11, cabeca); }
     if (e.estilo === 2) { parte(gEsf, cab, 0.17, 0.11, 0.17, 0, 0.27, -0.015, cabeca); parte(gEsf, cab, 0.08, 0.08, 0.08, 0, 0.38, -0.08, cabeca); parte(gCaixa, cab, 0.3, 0.12, 0.1, 0, 0.18, -0.1, cabeca); }
+    if (e.estilo === 4) { parte(gEsf, cab, 0.175, 0.12, 0.175, 0, 0.265, -0.015, cabeca); parte(gCaixa, cab, 0.3, 0.1, 0.1, 0, 0.18, -0.1, cabeca); }
     if (e.estilo === 4) for (let n = 0; n < 7; n++) { const ang = (n / 7) * Math.PI * 2; parte(gEsf, cab, 0.075, 0.075, 0.075, Math.cos(ang) * 0.13, 0.28 + (n % 2) * 0.03, Math.sin(ang) * 0.12 - 0.02, cabeca); }
     }
     // rosto
@@ -1262,6 +1289,10 @@ export function criarRenderer(canvas, getEstado, hooks) {
     for (let n = ij; n < vida.jatos.length; n++) vida.jatos[n].visible = false;
     // aves, nuvens, moinhos, animais
     const alvoAves = new THREE.Vector3(W.w / 2, 0, W.h / 2);
+    if (mundo3d) { // divisórias internas: baixam só perto de quem está dentro da casa
+      const ax = orbita.alvo.x, az = orbita.alvo.z, lp = mundo3d.rv.lugarDe[Math.floor(az) * W.w + Math.floor(ax)];
+      for (const m of mundo3d.paredes.divisorias) { const d = m.userData.d, perto = lp === d.ln && Math.hypot(d.cx - ax, d.cz - az) < 5.5, alvoE = perto ? 0.19 : 1; m.scale.y += (alvoE - m.scale.y) * Math.min(1, dt * 6); }
+    }
     for (const av of vida.aves) { // voo em linha reta, com o bico (+x) apontando para onde vai
       if (av.novo || av.x < -30 || av.x > W.w + 30 || av.z < -30 || av.z > W.h + 30) {
         av.novo = false; const lado = Math.random() < 0.5 ? -1 : 1, ang = (Math.random() - 0.5) * 0.9;
@@ -1285,7 +1316,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
       if (pt.tp === 'cao' && fora) { pt.alvo.x = dono.x + 0.5 + Math.sin(pt.hh) * 1.0; pt.alvo.z = dono.y + 0.5 + Math.cos(pt.hh) * 1.0; }
       else if (pt.t <= 0) { pt.t = 4 + (pt.hh % 5) + Math.random() * 4; pt.alvo.x = pt.porta.fora.x + 0.5 + (Math.random() - 0.5) * 4; pt.alvo.z = pt.porta.fora.y + 0.8 + Math.random() * 2.2; }
       const dx = pt.alvo.x - pt.g.position.x, dz = pt.alvo.z - pt.g.position.z, dd = Math.hypot(dx, dz);
-      if (dd > 0.25) { const v = Math.min(dd, pt.v * (dd > 4 ? 1.6 : 1) * dt); pt.g.position.x += (dx / dd) * v; pt.g.position.z += (dz / dd) * v; pt.g.rotation.y = lerpAng(pt.g.rotation.y, yawDe(dx, dz), 0.2); pt.g.position.y = Math.abs(Math.sin(agora / 110)) * 0.04; }
+      if (dd > 0.25) { const v = Math.min(dd, pt.v * (dd > 4 ? 1.3 : 1) * dt); pt.g.position.x += (dx / dd) * v; pt.g.position.z += (dz / dd) * v; pt.g.rotation.y = lerpAng(pt.g.rotation.y, yawDe(dx, dz), 0.2); pt.g.position.y = Math.abs(Math.sin(agora / 110)) * 0.04; }
       else pt.g.position.y = 0;
       pt.cauda.rotation.x = pt.tp === 'cao' ? Math.sin(agora / 120) * 0.5 : 0; pt.cauda.rotation.y = pt.tp === 'cao' ? 0 : Math.sin(agora / 600) * 0.4;
       pt.g.visible = !(W.terr[Math.round(pt.g.position.z - 0.5) * W.w + Math.round(pt.g.position.x - 0.5)] === '_');
@@ -1304,7 +1335,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
       an.t -= dt;
       const dx = an.alvoX - an.g.position.x, dz = an.alvoZ - an.g.position.z, dist = Math.hypot(dx, dz);
       if (an.t <= 0 || dist < 0.1) { an.alvoX = lim(an.an.area[0] + Math.random() * (an.an.area[2] - an.an.area[0]), an.an.area[0], an.an.area[2]); an.alvoZ = lim(an.an.area[1] + Math.random() * (an.an.area[3] - an.an.area[1]), an.an.area[1], an.an.area[3]); an.t = 3 + Math.random() * 6; }
-      else { const v = (an.an.tipo === 'vaca' ? 0.1 : 0.15) * dt; an.g.position.x += (dx / dist) * Math.min(v, dist); an.g.position.z += (dz / dist) * Math.min(v, dist); an.g.rotation.y = lerpAng(an.g.rotation.y, yawDe(dx, dz), 0.1); an.g.position.y = an.an.tipo === 'pato' ? 0.09 + Math.abs(Math.sin(agora / 250)) * 0.015 : 0; }
+      else { const v = (an.an.tipo === 'vaca' ? 0.05 : 0.08) * dt; an.g.position.x += (dx / dist) * Math.min(v, dist); an.g.position.z += (dz / dist) * Math.min(v, dist); an.g.rotation.y = lerpAng(an.g.rotation.y, yawDe(dx, dz), 0.1); an.g.position.y = an.an.tipo === 'pato' ? 0.09 + Math.abs(Math.sin(agora / 250)) * 0.015 : 0; }
     }
     // água do lago: ondas e peixes
     for (const lg of decor.extras.lagos) if (lg.tex) { lg.tex.offset.x = (agora / 26000) % 1; lg.tex.offset.y = (agora / 41000) % 1; }

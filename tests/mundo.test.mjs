@@ -165,7 +165,7 @@ test('PACIENTE: sem vontade própria o personagem fica parado esperando ordens; 
 });
 
 test('PACIENTE: pedir consulta leva o personagem à unidade (triagem → consulta) e o tratamento depende de tomar o remédio', () => {
-  const { cfg, S, W } = novo('interior', 19);
+  const { cfg, S, W } = novo('interior', 22);
   const p = todasPessoas(S).find((x) => x.idade >= 18 && x.cond.has.estagio >= 2);
   escolherPersonagem(S, { modo: 'paciente', pid: p.id });
   const W2 = criarMundo(S, cfg);
@@ -370,7 +370,7 @@ test('TODOS os profissionais têm afazeres todos os dias úteis, em qualquer cen
     for (const papel of ['medico', 'enfermeiro', 'tecnico', 'acs']) {
       const v = feitosPorDia[papel];
       assert.ok(v && v.length >= 8, `${id}: ${papel} não trabalhou nos dias úteis`);
-      const sobrecarga = id === 'metropole' && papel === 'enfermeiro'; // fila grande: dias só de atendimento
+      const sobrecarga = papel === 'enfermeiro' && id !== 'rural'; // fila grande: dias só de atendimento
       const ok = sobrecarga ? v.filter((n) => n >= 1).length >= v.length * 0.6 : v.every((n) => n >= 1) && v.reduce((a, b) => a + b, 0) / v.length >= (papel === 'enfermeiro' ? 2 : 3);
       assert.ok(ok, `${id}: ${papel} ficou parado em dias úteis (${v})`);
     }

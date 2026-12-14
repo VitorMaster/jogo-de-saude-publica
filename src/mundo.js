@@ -84,7 +84,7 @@ export function construirMapa(cfg) {
     const mod = cfg.modelos[padrao ? `${s.m}_${padrao}` : s.m];
     const linhas = [...mod.linhas];
     if (s.flip) linhas.reverse();
-    const info = { modelo: s.m, padrao, x: s.x, y: s.y, w: linhas[0].length, h: linhas.length, casa: s.casa || null, porta: null, piso: cfg.pisos[mod.piso] };
+    const info = { modelo: s.m, padrao, x: s.x, y: s.y, w: linhas[0].length, h: linhas.length, casa: s.casa || null, predio: s.predio || null, porta: null, piso: cfg.pisos[mod.piso] };
     linhas.forEach((ln, j) => {
       for (let i = 0; i < ln.length; i++) {
         const ch = ln[i], x = s.x + i, y = s.y + j, k = idx(x, y);
@@ -205,7 +205,7 @@ export function criarMundo(S, cfg) {
   W.pedidos = []; W.pedSeq = 0; // pedidos à coordenação (enfermeira)
   W.apoio = {}; // até quando cada profissional trabalha mais rápido após discutir um caso
   W.reuniao = null; W.ultReuniao = null;
-  W.vel = cfg.cenario.mundo.velocidade || 1;
+  W.vel = (cfg.cenario.mundo.velocidade || 1) * 0.7; // caminhar mais devagar (só visual; o relógio do jogo não muda)
   W.msgs = [];
   W.relatorio = null;
   W.sinal = 0;
