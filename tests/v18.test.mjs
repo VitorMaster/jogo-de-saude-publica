@@ -52,3 +52,50 @@ test('objetos dentro das casas não são selecionáveis por toque (só a própri
   const W = criarMundo(S, cfg);
   assert.ok(W.objs.filter((o) => o.casa).length > 5);
 });
+
+import { escolherPersonagem, passoMundo, comandar, agenteJogador, acoesPaciente, minutosPorSegundo, ordenarVisita } from '../src/mundo.js';
+
+function novoJogo(id, seed = 5, pers) {
+  const cfg = cfgDe(id), S = newGame(cfg, seed); S.tempoReal = true; iniciarEstadoMundo(S);
+  escolherPersonagem(S, pers || { modo: 'paciente', pid: todasPessoas(S).find((p) => p.idade >= 18 && p.idade < 50).id });
+  return { cfg, S, W: criarMundo(S, cfg) };
+}
+
+test('lugares de lazer existem por cenário: academia/spinning/dança/doces na cidade; pesca e bicicleta no campo', () => {
+  const tem = (W, t) => W.objs.some((o) => !o.casa && o.t === t);
+  const m = novoJogo('metropole').W, i = novoJogo('interior').W, r = novoJogo('rural').W;
+  for (const t of ['A', 'y', 'd', 'b', 'c']) assert.ok(tem(m, t), `metrópole sem ${t}`);
+  for (const t of ['y', 'd', 'b', 'c']) assert.ok(tem(i, t), `interior sem ${t}`);
+  assert.ok(!tem(r, 'y') && tem(r, 'd') && tem(r, 'b') && tem(r, 'f'), 'rural: sem spinning, com dança, bicicleta e pesca');
+  assert.ok(m.objs.filter((o) => o.t === 'y').length > r.objs.filter((o) => o.t === 'y').length);
+});
+
+test('o paciente pode pedalar, dançar, fazer spinning e comer doces (e o hábito responde)', () => {
+  const { cfg, S, W } = novoJogo('metropole', 5);
+  S.jogador.progressivo = false;
+  const ids = acoesPaciente(W, S, cfg).flatMap((g) => g.itens).map((i) => i.id);
+  for (const id of ['spinning', 'danca', 'pedalar', 'doces']) assert.ok(ids.includes(id), id);
+  const a = agenteJogador(W), c = S.mundo.dia[a.pid];
+  let r = comandar(W, S, cfg, 'pedalar', null); assert.ok(r.ok !== false, 'pedalar');
+  let bike = false; for (let i = 0; i < 400; i++) { passoMundo(W, S, cfg, 1); if (a.path.length && a.pend && a.pend.bike) bike = true; }
+  assert.ok(bike, 'andou de bicicleta'); assert.ok(c.exMin > 5, 'pedalar conta como exercício');
+  const antes = c.fast; comandar(W, S, cfg, 'doces', null);
+  for (let i = 0; i < 600; i++) passoMundo(W, S, cfg, 1);
+  assert.ok(c.fast > antes, 'doces pioram a alimentação');
+});
+
+test('profissional: madrugada (22h–6h) passa em velocidade ultra; paciente mantém o ritmo', () => {
+  const { S } = novoJogo('interior', 5);
+  S.mundo.min = 23 * 60;
+  assert.ok(minutosPorSegundo(S, true) > minutosPorSegundo(S, false) * 3);
+  assert.equal(minutosPorSegundo(S, false), 12);
+  S.mundo.min = 10 * 60; assert.equal(minutosPorSegundo(S, true), minutosPorSegundo(S, false));
+});
+
+test('visita fora do expediente avisa que fica para o próximo expediente', () => {
+  const { cfg, S, W } = novoJogo('interior', 5, { modo: 'profissional', papel: 'medico' });
+  S.mundo.min = 23 * 60;
+  for (const x of W.agentes) if (x.papel === 'acs') x.vis = false;
+  const r = ordenarVisita(W, S, cfg, cfg.territorio.familias[0].id);
+  assert.match(r.msg, /fora do expediente/);
+});

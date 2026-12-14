@@ -46,8 +46,9 @@ export function rotuloRelogio(s) {
 export const diaDoMes = (s) => (diaDoJogo(s) % DIAS_MES) + 1;
 
 /** Minutos de jogo por segundo real a 1×: devagar no expediente (7h–17h), mais rápido à noite. */
-export function minutosPorSegundo(s) {
+export function minutosPorSegundo(s, profissional = false) {
   const h = minutoDoDia(s) / 60;
+  if (profissional && (h >= 22 || h < 6)) return 60; // madrugada sem expediente: passa em ritmo ultrarrápido para o profissional
   if (h >= 7 && h < 17) return 3;
   if (h >= 17 && h < 22) return 5;
   return 12;
@@ -334,6 +335,10 @@ export const ACOES = {
   esperar: { ic: '⏳', rot: 'Esperando', dur: 5, pose: 'parado', onde: 'local' },
   acamado: { ic: '🛌', rot: 'Acamado(a), dependendo de cuidados', obj: 'B', casa: true, dur: 600, pose: 'deitar', onde: 'objeto', ef: (n, dt) => { n.energia += 0.02 * dt; }, fim: () => false },
   cuidar: { ic: '🤲', rot: 'Cuidando de quem está acamado(a)', obj: 'B', casa: true, dur: 20, pose: 'parado', onde: 'frente', fimC: (c, p) => registraCuidado(p) },
+  spinning: { ic: '🚴', rot: 'Aula de spinning', obj: 'y', dur: 40, pose: 'exercitar', onde: 'frente', ef: (n, dt) => { n.disp += 1.0 * dt; n.humor += 0.25 * dt; n.fome -= 0.03 * dt; }, cont: 'exMin' },
+  danca: { ic: '💃', rot: 'Aula de dança', obj: 'd', dur: 40, pose: 'danca', onde: 'objeto', ef: (n, dt) => { n.disp += 0.7 * dt; n.humor += 0.55 * dt; }, cont: 'exMin' },
+  pedalar: { ic: '🚲', rot: 'Passeando de bicicleta', dur: 1, local: 'rua', pose: 'parado', onde: 'local', ef: (n, dt) => { n.disp += 0.7 * dt; n.humor += 0.3 * dt; }, andarExercicio: true, bike: true },
+  doces: { ic: '🍩', rot: 'Comendo doces e salgadinhos', obj: 'c', dur: 15, pose: 'comer', onde: 'frente', ef: (n, dt) => { n.fome += 3.2 * dt; n.humor += 0.7 * dt; }, fimC: (c) => { c.fast += 1.5; } },
   pescar: { ic: '🎣', rot: 'Pescando no lago', obj: 'f', dur: 50, pose: 'pescar', onde: 'objeto', ef: (n, dt) => { n.humor += 0.35 * dt; n.disp -= 0.02 * dt; n.fome -= 0.02 * dt; }, cont: 'pescaMin' },
   farmacia: { ic: '💊', rot: 'Comprando remédio na farmácia', obj: 'I', dur: 8, pose: 'parado', onde: 'frente', fimC: (c, p) => compraRemedio(p) },
 };
@@ -476,6 +481,7 @@ function decidir(W, S, cfg, a, p, f, n, c, int) {
   // lazer
   if (m < 6 * 60 + 30 || m >= 22 * 60) return { k: 'tv' };
   const temPraca = objetosDe(W, 'P', null).length > 0, temAcad = objetosDe(W, 'A', null).length > 0;
+  const lz = mundo.lazer || {}, fam = achaFamilia(S, p.familiaId), rendaF = { baixa: 0.35, media: 1, alta: 1.4 }[fam.classe] || 1; // academia paga e spinning: mais comum em quem tem renda
   const ativ = p.habitos.atividade / 100 + int.atividade * 0.8;
   const fresco = (m >= 6.5 * 60 && m < 10 * 60) || (m >= 16 * 60 && m < 20 * 60);
   const tempo = climaDe(S, cfg).agora;
@@ -484,9 +490,13 @@ function decidir(W, S, cfg, a, p, f, n, c, int) {
   const op = [['tv', 0.9 + (1 - ativ) * 1.6 + (n.humor < 40 ? 0.5 : 0)]];
   op.push(['caminhar', (0.15 + ativ * 0.9) * fatorEx]);
   if (temPraca) op.push(['praca', (0.25 + (1 - ativ) * 0.3) * fatorTempo]);
-  if (temAcad && p.idade >= 14) op.push(['academia', (0.05 + ativ * 0.6 + int.atividade * 0.6) * fatorEx]);
+  if (temAcad && p.idade >= 14) op.push(['academia', (0.05 + ativ * 0.6 + int.atividade * 0.6) * fatorEx * (lz.academia ?? 1) * rendaF]);
+  if (p.idade >= 14 && p.idade < 70 && objetosDe(W, 'y', null).length) op.push(['spinning', (0.03 + ativ * 0.5 + int.atividade * 0.5) * fatorEx * (lz.spinning ?? 0) * rendaF]);
+  if (p.idade >= 8 && objetosDe(W, 'd', null).length) op.push(['danca', (0.1 + (p.idade >= 55 ? 0.25 : 0) + (p.habitos.estresse / 100) * 0.3) * fatorTempo * (lz.danca ?? 0.5) * (fresco || !util ? 1 : 0.4)]);
+  if (p.idade >= 7 && p.idade < 75 && objetosDe(W, 'b', null).length) op.push(['pedalar', (0.08 + ativ * 0.6) * fatorEx * (lz.bicicleta ?? 0.5)]);
+  if (p.idade >= 8 && objetosDe(W, 'c', null).length) op.push(['doces', (0.05 + ((100 - p.habitos.alimentacao) / 100) * 0.7 + (n.humor < 45 ? 0.3 : 0) - int.alimentacao * 0.4) * (lz.doces ?? 0.5) * ((m >= 15 * 60 && m < 21 * 60) || !util ? 1 : 0.3)]);
   if (!temPraca) op.push(['conversar', (0.2 + ativ * 0.5) * fatorEx]);
-  if (p.idade >= 10 && objetosDe(W, 'f', null).length) op.push(['pescar', (0.1 + (p.habitos.estresse / 100) * 0.9 + (n.humor < 50 ? 0.3 : 0)) * ((m >= 15 * 60 && m < 19 * 60) || !util ? 1 : 0.3) * fatorTempo]); // o lago alivia o estresse
+  if (p.idade >= 10 && objetosDe(W, 'f', null).length) op.push(['pescar', (0.1 + (p.habitos.estresse / 100) * 0.9 + (n.humor < 50 ? 0.3 : 0)) * ((m >= 15 * 60 && m < 19 * 60) || !util ? 1 : 0.3) * fatorTempo * (lz.pesca ?? 1)]); // o lago alivia o estresse
   if (p.idade >= 6 && objetosDe(W, 'N', p.familiaId).length) op.push(['ler', 0.3 + (1 - ativ) * 0.4 + (p.idade >= 60 ? 0.5 : 0) + (p.ocupacao === 'escola' ? 0.2 : 0)]);
   if (temLanche && mundo.almoco === 'lanchonete' && m >= 17 * 60 && p.idade >= 14) op.push(['lanche', 0.1 + ((100 - p.habitos.alimentacao) / 100) * 0.8 - int.alimentacao * 0.4]);
   if (p.idade < 12) return { k: escolhe(M, [['tv', 1], ['praca', temPraca ? 0.9 * fatorEx : 0], ['caminhar', 0.5 * fatorEx], ['conversar', temPraca ? 0 : 0.5 * fatorEx]]) };
@@ -565,6 +575,19 @@ function planejarCaminhada(W, a, p) {
   return pontos;
 }
 
+function planejarPedal(W, a, p) {
+  const refs = W.porTipo.b && W.porTipo.b.length ? W.porTipo.b : [...(W.porTipo.P || []), ...(W.porTipo.K || [])];
+  const o = refs.length ? refs[hash(p.id) % refs.length] : { x: a.x, y: a.y };
+  const raio = 9 + (hash(p.id) % 4), pontos = [], n = 7, inicio = hash(p.id + 'b') % 360;
+  for (let i = 0; i < n; i++) {
+    const ang = ((inicio + (360 / n) * i) * Math.PI) / 180;
+    const q = pontoLivreEm(W, o.x + Math.cos(ang) * raio, o.y + Math.sin(ang) * raio * 0.7);
+    if (q && !pontos.some((r) => r.x === q.x && r.y === q.y)) pontos.push(q);
+  }
+  const casa = W.casas[p.familiaId].porta.fora; pontos.push({ x: casa.x, y: casa.y });
+  return pontos;
+}
+
 /** Começa a executar uma decisão (ou comando): escolhe o objeto/local e calcula a rota. */
 function iniciarDecisao(W, S, cfg, a, p, d) {
   if (d.k === 'ubs') {
@@ -581,10 +604,10 @@ function iniciarDecisao(W, S, cfg, a, p, d) {
   if (!d.continua) {
     a.proximos = d.proximos ? [...d.proximos] : [];
     if (d.k === 'cozinhar') a.proximos.push({ k: 'comer_mesa' });
-    if (d.k === 'caminhar') {
-      const rota = planejarCaminhada(W, a, p);
+    if (d.k === 'caminhar' || d.k === 'pedalar') {
+      const rota = d.k === 'pedalar' ? planejarPedal(W, a, p) : planejarCaminhada(W, a, p);
       d = { ...d, alvo: rota[0] };
-      a.proximos = rota.slice(1).map((q) => ({ k: 'caminhar', alvo: q }));
+      a.proximos = rota.slice(1).map((q) => ({ k: d.k, alvo: q }));
     }
   }
   if (d.k === 'cozinhar') a.refeicao = { saudavel: d.saudavel !== false };
@@ -605,7 +628,7 @@ function iniciarDecisao(W, S, cfg, a, p, d) {
     if (!lista.length) return semLocal();
     const o = d.obj && lista.length === 1 ? (ocupantes(W, d.obj, a) < (CAPACIDADE[d.obj.t] || 1) ? d.obj : null) : moveLivre(W, lista, p, a);
     if (!o) {
-      if (!a.jogador && ['tv', 'praca', 'academia'].includes(d.k)) return iniciarDecisao(W, S, cfg, a, p, { k: 'caminhar' });
+      if (!a.jogador && ['tv', 'praca', 'academia', 'spinning', 'danca', 'doces'].includes(d.k)) return iniciarDecisao(W, S, cfg, a, p, { k: 'caminhar' });
       return ocupado();
     }
     a.pend = { k: d.k, dur, fim: d.fim, obj: o };
@@ -619,7 +642,7 @@ function iniciarDecisao(W, S, cfg, a, p, d) {
   }
   if (def.local === 'rua') {
     const q = d.alvo || pontoAleatorio(W, S.mundo, a);
-    a.pend = { k: d.k, dur, andar: true };
+    a.pend = { k: d.k, dur, andar: true, bike: !!def.bike };
     if (!q || !partir(W, S, cfg, a, p, [q])) semLocal();
   }
 }
@@ -654,8 +677,9 @@ function passoMorador(W, S, cfg, a, dt) {
 
   if (a.pausa > 0) { a.pausa -= dt; } // conversando com um profissional
   else if (a.path.length) {
-    mover(a, dt, W.vel);
+    mover(a, dt, W.vel * (a.pend && a.pend.bike ? 2.2 : 1));
     c.exMin += dt * 0.25;
+    if (a.pend && a.pend.bike) c.exMin += dt * 0.6;
     if (a.pend && a.pend.andar) c.exMin += dt * 0.5;
     if (!a.path.length) chegada(W, S, cfg, a, p);
   } else if (a.atend) {
@@ -1635,12 +1659,17 @@ function passoACS(W, S, cfg, a, dt) {
 /* ---------- Pedidos (usados pelos profissionais autônomos e pelos testes) ---------- */
 const jaNaFilaACS = (W, tipo, chave) => W.tarefasACS.some((t) => t.tipo === tipo && (t.fam === chave || t.pid === chave)) || W.agentes.some((a) => a.tarefa && a.tarefa.tipo === tipo && (a.tarefa.fam === chave || a.tarefa.pid === chave));
 
+/** Texto de aviso quando o agente comunitário está fora do expediente (a tarefa só começa no próximo expediente). */
+function avisoForaExpediente(W, cfg) {
+  const acs = W.agentes.find((a) => a.k === 'staff' && a.papel === 'acs');
+  return acs && !acs.vis ? ` Agora é fora do expediente: o agente só sai a campo a partir das ${cfg.cenario.mundo.expediente[0]}h do próximo dia útil.` : '';
+}
 export function ordenarVisita(W, S, cfg, famId) {
   const f = achaFamilia(S, famId);
   if (f.visTurno === S.turno) return { ok: false, msg: 'Esta família já foi visitada neste mês.' };
   if (jaNaFilaACS(W, 'visita', famId)) return { ok: false, msg: 'O agente comunitário já vai até lá.' };
   W.tarefasACS.push({ tipo: 'visita', fam: famId });
-  return { ok: true, msg: `Visita à ${f.nome} na fila do agente comunitário.` };
+  return { ok: true, msg: `Visita à ${f.nome} agendada com o agente comunitário.${avisoForaExpediente(W, cfg)}` };
 }
 export function ordenarOrientar(W, S, cfg, pid, foco) {
   const p = achaPessoa(S, pid);
@@ -1648,7 +1677,7 @@ export function ordenarOrientar(W, S, cfg, pid, foco) {
   if (foco === 'fumo' && !p.tabagismo) return { ok: false, msg: 'Esta pessoa não fuma.' };
   if (jaNaFilaACS(W, 'orientar', pid)) return { ok: false, msg: 'Já há uma orientação pedida para esta pessoa.' };
   W.tarefasACS.push({ tipo: 'orientar', pid, foco });
-  return { ok: true, msg: `Orientação para ${p.nome} na fila.` };
+  return { ok: true, msg: `Orientação para ${p.nome} agendada.${avisoForaExpediente(W, cfg)}` };
 }
 export function ordenarMutirao(W, S) {
   if (S.mutiraoTurno === S.turno) return { ok: false, msg: 'O mutirão já foi realizado neste mês.' };
@@ -1761,6 +1790,10 @@ export function opcoesPara(W, S, cfg, alvo) {
       case 'C': op('banho', 'Tomar banho', '🚿'); break;
       case 'P': op('praca', 'Sentar na praça', '🌳'); break;
       case 'A': op('academia', 'Exercitar-se', '🏋️', idade < 14 ? 'Só a partir de 14 anos' : null); break;
+      case 'y': op('spinning', 'Aula de spinning', '🚴', idade < 14 ? 'Só a partir de 14 anos' : null); break;
+      case 'd': op('danca', 'Aula de dança', '💃', idade < 8 ? 'Só a partir de 8 anos' : null); break;
+      case 'b': op('pedalar', 'Passear de bicicleta', '🚲', idade < 7 ? 'Só a partir de 7 anos' : null); break;
+      case 'c': op('doces', 'Comer doces e salgadinhos', '🍩', idade < 8 ? 'Só a partir de 8 anos' : null); break;
       case 'L': op('lanche', 'Comer um lanche', '🍔'); break;
       case 'f': op('pescar', 'Pescar no lago (alivia o estresse)', '🎣', idade < 10 ? 'Só a partir de 10 anos' : null); break;
       case 'I': op('comprar_remedio', 'Comprar remédio na Farmácia Popular', '💊', p.semRemedio.length ? null : 'Você não precisa comprar remédio agora'); break;
@@ -1847,6 +1880,10 @@ export function acoesPaciente(W, S, cfg) {
     it('praca', 'Sentar na praça', '🌳', falta(tem('P', null), 'Não há praça aqui')),
     it('academia', 'Exercitar-se na academia', '🏋️', p.idade < 14 ? 'Só a partir de 14 anos' : falta(tem('A', null), 'Não há academia aqui')),
     it('lanche', 'Comer um lanche na lanchonete', '🍔', p.idade < 10 ? 'Só a partir de 10 anos' : falta(tem('L', null), 'Não há lanchonete aqui')),
+    it('spinning', 'Aula de spinning', '🚴', p.idade < 14 ? 'Só a partir de 14 anos' : falta(tem('y', null), 'Não há spinning aqui')),
+    it('danca', 'Aula de dança', '💃', p.idade < 8 ? 'Só a partir de 8 anos' : falta(tem('d', null), 'Não há aula de dança aqui')),
+    it('pedalar', 'Passear de bicicleta', '🚲', p.idade < 7 ? 'Só a partir de 7 anos' : falta(tem('b', null), 'Não há bicicletário/ciclovia aqui')),
+    it('doces', 'Comer doces e salgadinhos', '🍩', p.idade < 8 ? 'Só a partir de 8 anos' : falta(tem('c', null), 'Não há padaria/doceria aqui')),
     it('pescar', 'Pescar no lago (alivia o estresse)', '🎣', p.idade < 10 ? 'Só a partir de 10 anos' : falta(tem('f', null), 'Não há lago com píer aqui')),
     ...(p.tabagismo ? [it('fumar', 'Fumar um cigarro', '🚬')] : []),
   ]);
@@ -1897,6 +1934,7 @@ function comandarBase(W, S, cfg, opId, alvo) {
     const empilha = (cmd) => { ag.fila.push(cmd); return { ok: true, msg: 'Ordem na fila.' }; };
     switch (id) {
       case 'caminhar': return empilha({ k: 'acao', acao: 'caminhar' });
+      case 'pedalar': return empilha({ k: 'acao', acao: 'pedalar' });
       case 'ler': return empilha({ k: 'acao', acao: 'ler', obj: objDaCasa('N') });
       case 'fumar': return empilha({ k: 'acao', acao: 'fumar' });
       case 'ir_ubs': { const q = W.ubs.porta.fora; return empilha({ k: 'ir', x: q.x, y: q.y }); }
@@ -1913,7 +1951,7 @@ function comandarBase(W, S, cfg, opId, alvo) {
       case 'comprar_remedio': { if (!p.semRemedio.length) return { ok: false, msg: 'Você não precisa comprar remédio agora.' }; return empilha({ k: 'acao', acao: 'farmacia', obj: obj && obj.t === 'I' ? obj : undefined }); }
       case 'pedir_cuidador': { const r = pedirCuidador(S, cfg, p.id); sincronizarCuidadores(W, S); if (r.ok) avisar(W, S, `🤲 ${r.msg}`, 'bom', { pessoaId: p.id }); return r; }
       case 'banho': return empilha({ k: 'acao', acao: 'banho', obj: objDaCasa('C') });
-      case 'praca': case 'academia': case 'lanche': case 'trabalho': case 'roca': case 'escola': return empilha({ k: 'acao', acao: id, obj });
+      case 'praca': case 'academia': case 'spinning': case 'danca': case 'doces': case 'lanche': case 'trabalho': case 'roca': case 'escola': return empilha({ k: 'acao', acao: id, obj });
       case 'ubs_triagem': return empilha({ k: 'ubs', tipo: 'triagem' });
       case 'ubs_consulta': return empilha({ k: 'ubs', tipo: 'consulta' });
       case 'conversar': {

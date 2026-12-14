@@ -353,6 +353,14 @@ export function criarRenderer2D(canvas, getEstado, hooks) {
         caixa(ctx, i + 0.15, j + 0.45, i + 0.85, j + 0.55, 36, 41, '#ef4444');
         caixa(ctx, i + 0.3, j + 0.3, i + 0.7, j + 0.7, 0, 6, '#9ca3af');
         break;
+      case 'y': caixa(ctx, i + 0.25, j + 0.2, i + 0.75, j + 0.8, 0, 6, '#374151'); caixa(ctx, i + 0.4, j + 0.4, i + 0.6, j + 0.6, 6, 26, '#ef4444'); break;
+      case 'd': caixa(ctx, i + 0.02, j + 0.02, i + 0.98, j + 0.98, 0, 2, (i + j) % 2 ? '#7c3aed' : '#0ea5e9'); caixa(ctx, i + 0.2, j + 0.2, i + 0.5, j + 0.5, 2, 3, '#f472b6'); break;
+      case 'b': caixa(ctx, i + 0.1, j + 0.3, i + 0.9, j + 0.4, 0, 3, '#6b7280'); caixa(ctx, i + 0.15, j + 0.5, i + 0.85, j + 0.58, 0, 10, '#ef4444'); caixa(ctx, i + 0.15, j + 0.7, i + 0.85, j + 0.78, 0, 10, '#3b82f6'); break;
+      case 'c': {
+        caixa(ctx, i + 0.05, j + 0.25, i + 0.95, j + 0.85, 0, 15, '#f9a8d4'); caixa(ctx, i + 0.05, j + 0.25, i + 0.95, j + 0.85, 15, 17, '#fff1f2');
+        const [px, py] = proj(i + 0.5, j + 0.55, 28); ctx.font = `15px ${FONTE_EMOJI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText('🍩', px, py);
+        break;
+      }
       case 'R': {
         const bal = Math.sin(agora / 700 + i + j) * 1.2;
         for (let n = 0; n < 5; n++) {

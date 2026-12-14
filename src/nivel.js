@@ -11,7 +11,7 @@ export const NIVEIS = [
 // Nível mínimo de cada ação do paciente (o que não está aqui é do nível 1).
 export const NV_PACIENTE = {
   cozinhar_rapido: 2, ler: 2, praca: 2, lanche: 2, fumar: 2, ir_praca: 2,
-  academia: 3, pescar: 3, pedir_cuidador: 3,
+  academia: 3, pescar: 3, spinning: 3, danca: 2, pedalar: 3, doces: 2, pedir_cuidador: 3,
 };
 // Nível mínimo dos afazeres de cada profissão (o resto é do nível 1).
 export const NV_AFAZER = {

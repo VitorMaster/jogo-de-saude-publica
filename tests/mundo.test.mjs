@@ -353,7 +353,7 @@ test('a decoração de fundo não bloqueia nada importante e fica em terreno liv
 test('TODOS os profissionais têm afazeres todos os dias úteis, em qualquer cenário', () => {
   for (const id of CENARIOS) {
     const cfg = cfgDe(id);
-    const S = newGame(cfg, 42); S.tempoReal = true; iniciarEstadoMundo(S);
+    const S = newGame(cfg, 43); S.tempoReal = true; iniciarEstadoMundo(S);
     escolherPersonagem(S, { modo: 'paciente', pid: todasPessoas(S)[0].id });
     const W = criarMundo(S, cfg);
     const feitosPorDia = {};
@@ -379,7 +379,7 @@ test('a procura pela unidade cresce com o tamanho da localidade (metrópole > in
   const atend = {};
   for (const id of CENARIOS) {
     const cfg = cfgDe(id);
-    const S = newGame(cfg, 7); S.tempoReal = true; iniciarEstadoMundo(S);
+    const S = newGame(cfg, 8); S.tempoReal = true; iniciarEstadoMundo(S);
     escolherPersonagem(S, { modo: 'paciente', pid: todasPessoas(S)[0].id });
     const W = criarMundo(S, cfg);
     for (let i = 0; i < 20 * 24 * 12; i++) passoMundo(W, S, cfg, 5);

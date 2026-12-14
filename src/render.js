@@ -333,7 +333,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
     return M.pronta(new THREE.MeshLambertMaterial({ vertexColors: true }), false, true);
   }
 
-  const corParede = (l) => (l.casa ? PAREDES_CASA[hashR(l.casa) % PAREDES_CASA.length] : { ubs: '#f1f7f7', escola: '#f6d56b', trabalho: '#b3c0d3', lanche: '#f2a96c', farmacia: '#dff3e4' }[l.modelo] || '#d1d5db');
+  const corParede = (l) => (l.casa ? PAREDES_CASA[hashR(l.casa) % PAREDES_CASA.length] : { ubs: '#f1f7f7', escola: '#f6d56b', trabalho: '#b3c0d3', lanche: '#f2a96c', farmacia: '#dff3e4', academia: '#cfc7ee', academia_p: '#cfc7ee', padaria: '#f7c6d0', venda: '#e8d5b0' }[l.modelo] || '#d1d5db');
   const QUADRANTES_BAIXOS = [['S', 'E'], ['N', 'E'], ['N', 'W'], ['S', 'W']];
 
   /** Paredes finas: altas no fundo, baixas no lado da câmera (recorte), meias nas divisórias. */
@@ -606,6 +606,31 @@ export function criarRenderer(canvas, getEstado, hooks) {
           M.caixa(cx, y0, cz, 0.7, 0.04, 0.6, '#9ca3af');
           break;
         }
+        case 'y': { // bicicleta de spinning
+          M.caixa(cx, y0, cz, 0.5, 0.06, 0.9, '#374151'); M.cilindro(cx, y0 + 0.06, cz + 0.2, 0.28, 0.38, '#ef4444', 10, 0.28);
+          M.caixa(cx, y0 + 0.1, cz - 0.05, 0.07, 0.75, 0.07, '#9ca3af', 0.0); M.caixa(cx, y0 + 0.85, cz - 0.28, 0.2, 0.06, 0.3, '#111827');
+          M.caixa(cx, y0 + 0.9, cz + 0.28, 0.45, 0.05, 0.07, '#4b5563'); M.caixa(cx, y0 + 0.55, cz + 0.28, 0.06, 0.4, 0.06, '#9ca3af');
+          break;
+        }
+        case 'd': { // pista de dança (piso colorido + caixa de som)
+          const cor = [['#7c3aed', '#f472b6'], ['#0ea5e9', '#facc15']][(i + j) % 2];
+          M.caixa(cx, y0, cz, 0.98, 0.04, 0.98, cor[0], 0, false); M.caixa(cx - 0.25, y0 + 0.04, cz - 0.25, 0.46, 0.01, 0.46, cor[1]); M.caixa(cx + 0.25, y0 + 0.04, cz + 0.25, 0.46, 0.01, 0.46, cor[1]);
+          M.caixa(cx - 0.4, y0 + 0.04, cz - 0.42, 0.14, 0.4, 0.12, '#1f2937');
+          break;
+        }
+        case 'b': { // bicicletário com duas bicicletas
+          M.caixa(cx, y0, cz - 0.3, 0.9, 0.04, 0.05, '#6b7280'); M.caixa(cx, y0, cz + 0.3, 0.9, 0.04, 0.05, '#6b7280');
+          for (const [dz, cor] of [[-0.28, '#ef4444'], [0.28, '#3b82f6']]) {
+            M.esfera(cx - 0.3, y0 + 0.25, cz + dz, 0.25, '#1f2937', 8, 6, 0.1, 1, 1); M.esfera(cx + 0.3, y0 + 0.25, cz + dz, 0.25, '#1f2937', 8, 6, 0.1, 1, 1);
+            M.caixa(cx, y0 + 0.28, cz + dz, 0.62, 0.05, 0.05, cor); M.caixa(cx + 0.28, y0 + 0.28, cz + dz, 0.05, 0.4, 0.05, cor); M.caixa(cx - 0.1, y0 + 0.25, cz + dz, 0.05, 0.3, 0.05, cor);
+          }
+          break;
+        }
+        case 'c': { // vitrine de doces
+          M.caixa(cx, y0, cz, 0.98, 0.9, 0.56, '#f9a8d4'); M.caixa(cx, y0 + 0.9, cz, 1.0, 0.05, 0.6, '#fff1f2'); M.caixa(cx, y0 + 0.95, cz, 0.9, 0.28, 0.5, '#e0f2fe');
+          ['#fb923c', '#a16207', '#f472b6', '#facc15', '#92400e'].forEach((cc, n) => M.esfera(cx - 0.36 + n * 0.18, y0 + 1.0, cz, 0.07, cc, 6, 4));
+          break;
+        }
         case 'K': { // fonte
           M.cilindro(cx, y0, cz, 0.95, 0.35, '#b8bec4', 14); M.cilindro(cx, y0 + 0.35, cz, 0.82, 0.04, '#6fc3e6', 14);
           M.cilindro(cx, y0 + 0.35, cz, 0.12, 0.9, '#b8bec4', 8); M.cilindro(cx, y0 + 1.2, cz, 0.42, 0.1, '#b8bec4', 10);
@@ -692,7 +717,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
       const px = q.x + 0.5, pz = q.y + 0.5;
       if (l.casa) { M.cilindro(px, y0, pz, 0.04, 0.9, '#7a5a3a', 5); M.caixa(px, y0 + 0.9, pz, 0.3, 0.2, 0.2, '#3b82c4'); }
       else {
-        const cor = { ubs: '#16a34a', escola: '#e3a70b', lanche: '#e4572e', trabalho: '#3b6fb6', farmacia: '#15803d' }[l.modelo] || '#16a34a';
+        const cor = { ubs: '#16a34a', escola: '#e3a70b', lanche: '#e4572e', trabalho: '#3b6fb6', farmacia: '#15803d', academia: '#7c3aed', academia_p: '#7c3aed', padaria: '#db2777', venda: '#a16207' }[l.modelo] || '#16a34a';
         M.cilindro(px, y0, pz, 0.05, 1.7, '#6b7280', 6); M.caixa(px, y0 + 1.45, pz, 0.9, 0.7, 0.08, cor, dy !== 0 ? 0 : Math.PI / 2);
         extras.texturasPlaca.push({ x: px, y: y0 + 1.8, z: pz, modelo: l.modelo, rot: dy !== 0 ? 0 : Math.PI / 2 });
       }
@@ -836,7 +861,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
       brilho.rotation.x = -Math.PI / 2; brilho.scale.set(rx * 0.98, rz * 0.98, 1); brilho.position.set(lg.x, 0.092, lg.z); grupo.add(brilho);
       lg.tex = tx; lg.agua = agua;
     }
-    const ROTULOS = { ubs: ['✚', 'UBS'], escola: ['📚', 'Escola'], lanche: ['🍔', 'Lanchonete'], trabalho: ['💼', 'Trabalho'], farmacia: ['💊', 'Farmácia Popular'] };
+    const ROTULOS = { ubs: ['✚', 'UBS'], escola: ['📚', 'Escola'], lanche: ['🍔', 'Lanchonete'], trabalho: ['💼', 'Trabalho'], farmacia: ['💊', 'Farmácia Popular'], academia: ['🏋️', 'Academia'], academia_p: ['🏋️', 'Academia'], padaria: ['🍩', 'Padaria e doces'], venda: ['🍩', 'Venda'] };
     for (const p of extras.texturasPlaca) {
       const [ico, txt] = p.modelo ? (ROTULOS[p.modelo] || ['✚', '']) : [p.icone, p.texto];
       const c = document.createElement('canvas'); c.width = p.placa ? 256 : 128; c.height = p.placa ? 96 : 96;
@@ -1052,6 +1077,8 @@ export function criarRenderer(canvas, getEstado, hooks) {
     const enxada = new THREE.Group(); parte(gCil, '#8a6a3a', 0.02, 1.3, 0.02, 0, -0.1, 0.1, enxada); parte(gCaixa, '#7a808a', 0.22, 0.03, 0.12, 0, -0.75, 0.1, enxada); enxada.position.y = -0.28; enxada.visible = false; bD.cot.add(enxada);
     const cigarro = parte(gCaixa, '#ffffff', 0.015, 0.015, 0.08, 0, -0.28, 0.06, bD.cot); cigarro.visible = false;
     const vara = new THREE.Group(); parte(gCil, '#6b4a2f', 0.012, 1.5, 0.012, 0, 0.1, 0.55, vara); parte(gCil, '#e5e7eb', 0.004, 0.7, 0.004, 0, -0.45, 1.25, vara); vara.rotation.x = -0.9; vara.position.y = -0.28; vara.visible = false; bD.cot.add(vara);
+    const bike = new THREE.Group(); bike.visible = false; raiz.add(bike);
+    { const rd = (z) => { const m = new THREE.Mesh(gEsf, mat('#1f2937')); m.scale.set(0.04, 0.3, 0.3); m.position.set(0, 0.3, z); bike.add(m); }; rd(0.5); rd(-0.5); parte(gCaixa, '#ef4444', 0.04, 0.05, 1.0, 0, 0.45, 0, bike); parte(gCaixa, '#ef4444', 0.04, 0.4, 0.04, 0, 0.5, 0.45, bike); parte(gCaixa, '#9ca3af', 0.4, 0.03, 0.04, 0, 0.72, 0.45, bike); }
     // cadeira dinâmica (aparece quando a pessoa senta numa cadeira comum)
     const cadeira = new THREE.Group();
     const peca = (hex, sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(gCaixa, mat(hex)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; cadeira.add(m); };
@@ -1067,7 +1094,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
     const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.42, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
     sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.02; raiz.add(sombra);
     const j = { y: 0.98, hx: 0, cx: 0, aEx: 0, aEz: 0.08, eEx: 0, aDx: 0, aDz: -0.08, eDx: 0, lEx: 0, kEx: 0, lDx: 0, kDx: 0, rotX: 0 };
-    return { raiz, quadril, corpo, cabeca, boca, bE, bD, pE, pD, livro, enxada, cigarro, vara, cadeira, pick, sombra, e, j, pos: new THREE.Vector3(), yaw: 0, fase: (hashR(a.id) % 600) / 100, ult: null, dir: new THREE.Vector2(0, 1) };
+    return { raiz, quadril, corpo, cabeca, boca, bE, bD, pE, pD, livro, enxada, cigarro, vara, bike, cadeira, pick, sombra, e, j, pos: new THREE.Vector3(), yaw: 0, fase: (hashR(a.id) % 600) / 100, ult: null, dir: new THREE.Vector2(0, 1) };
   }
 
   /** Poses: ângulos-alvo das juntas (o desenho suaviza a transição). */
@@ -1083,6 +1110,8 @@ export function criarRenderer(canvas, getEstado, hooks) {
       case 'comer_de_pe': return { ...b, aEx: -0.5, eEx: -0.9, aDx: -0.7 - (Math.sin(t / 420) + 1) * 0.35, eDx: -1.2 - (Math.sin(t / 420) + 1) * 0.4, cx: 0.1, boca: 1.6 };
       case 'cozinhar': return { ...b, aEx: -0.9, eEx: -0.6, aDx: -0.95 + Math.sin(t / 150) * 0.12, eDx: -0.7 + Math.cos(t / 150) * 0.2, cx: 0.18 };
       case 'digitar': return { ...b, y: 0.54, lEx: -1.52, kEx: 1.5, lDx: -1.52, kDx: 1.5, aEx: -1.0 + Math.sin(t / 120) * 0.05, eEx: -0.9, aDx: -1.0 - Math.sin(t / 120) * 0.05, eDx: -0.9, cx: 0.28 };
+      case 'danca': { const q = Math.sin(t / 240); return { ...b, y: 0.95 + Math.abs(q) * 0.04, aEx: -2.3 + q * 0.5, aEz: 0.6, eEx: -0.4, aDx: -2.3 - q * 0.5, aDz: -0.6, eDx: -0.4, lEx: q * 0.35, lDx: -q * 0.35, cx: q * 0.1, hx: q * 0.1 }; }
+      case 'pedalar': { const q = Math.sin(t / 150); return { ...b, y: 0.62, lEx: -1.0 + q * 0.6, kEx: 1.0 - q * 0.5, lDx: -1.0 - q * 0.6, kDx: 1.0 + q * 0.5, aEx: -1.0, eEx: -0.3, aDx: -1.0, eDx: -0.3, hx: 0.25, prop: 'bike' }; }
       case 'exercitar': { const q = (Math.sin(t / 280) + 1) / 2; return { ...b, aEx: -2.5 + q * 1.8, aEz: 0.25, eEx: -0.3 - q * 0.9, aDx: -0.7 - q * 1.8, aDz: -0.25, eDx: -1.2 + q * 0.9, lEx: -0.1, lDx: -0.1, y: 0.95 + q * 0.03 }; }
       case 'enxada': { const q = (Math.sin(t / 420) + 1) / 2; return { ...b, aEx: -1.3 - q * 1.2, eEx: -0.5, aDx: -1.3 - q * 1.2, eDx: -0.5, cx: 0.1 + q * 0.3, hx: 0.15 + q * 0.2, prop: 'enxada' }; }
       case 'pescar': { const q = (Math.sin(t / 900) + 1) / 2; return { ...b, aEx: -0.7, eEx: -0.8, aDx: -0.95 - q * 0.08, eDx: -0.9, cx: 0.12, prop: 'vara' }; }
@@ -1101,6 +1130,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
     let pose = a.path.length ? 'andar' : 'parado';
     const base = new THREE.Vector3(a.x + 0.5, alturaPiso(W, rv, Math.round(a.x), Math.round(a.y)), a.y + 0.5);
     const r = { pose, pos: base, yaw: null, cadeira: false, extraY: 0 };
+    if (a.k === 'res' && a.path.length && a.pend && a.pend.bike) r.pose = 'pedalar';
     const virarPara = (ox, oy) => { r.yaw = yawDe(ox - a.x, oy - a.y); };
     if (a.k === 'res' && a.espera && !a.path.length && !a.atend && a.cadeira) {
       const h = a.cadeira; r.pose = 'sentar'; r.pos = new THREE.Vector3(h.x + 0.5, alturaPiso(W, rv, h.x, h.y), h.y + 0.55); r.yaw = 0; r.extraY = -0.05;
@@ -1176,7 +1206,7 @@ export function criarRenderer(canvas, getEstado, hooks) {
     R3.bD.g.rotation.set(jj.aDx, 0, jj.aDz); R3.bD.cot.rotation.x = jj.eDx;
     R3.pE.g.rotation.x = jj.lEx; R3.pE.jo.rotation.x = jj.kEx;
     R3.pD.g.rotation.x = jj.lDx; R3.pD.jo.rotation.x = jj.kDx;
-    R3.livro.visible = T.prop === 'livro'; R3.enxada.visible = T.prop === 'enxada'; R3.cigarro.visible = T.prop === 'cigarro'; R3.vara.visible = T.prop === 'pescar' || T.prop === 'vara';
+    R3.livro.visible = T.prop === 'livro'; R3.enxada.visible = T.prop === 'enxada'; R3.cigarro.visible = T.prop === 'cigarro'; R3.vara.visible = T.prop === 'pescar' || T.prop === 'vara'; R3.bike.visible = T.prop === 'bike';
     // cadeira dinâmica
     R3.cadeira.visible = sit.cadeira;
     if (sit.cadeira) { R3.cadeira.position.set(a.x + 0.5, alturaPiso(W, rv, Math.round(a.x), Math.round(a.y)), a.y + 0.5); R3.cadeira.rotation.y = R3.yaw + Math.PI; R3.pos.x += (a.x + 0.5 - R3.pos.x) * 0.0; }
@@ -1402,6 +1432,9 @@ export function criarRenderer(canvas, getEstado, hooks) {
         else if (l.modelo === 'trabalho') nome = cfg.cenario.id === 'metropole' ? 'Escritórios' : 'Comércio';
         else if (l.modelo === 'lanche') nome = 'Lanchonete';
         else if (l.modelo === 'farmacia') nome = '💊 Farmácia Popular';
+        else if (l.modelo === 'academia' || l.modelo === 'academia_p') nome = '🏋️ Academia';
+        else if (l.modelo === 'padaria') nome = '🍩 Padaria e doces';
+        else if (l.modelo === 'venda') nome = '🍩 Venda';
         if (!nome) continue;
         const el = document.createElement('div'); el.className = `rotulo3d${l.modelo === 'ubs' ? ' ubs' : ''}`; el.textContent = nome; ov.appendChild(el);
         rotulosDom.push({ el, l });

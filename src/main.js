@@ -5,7 +5,7 @@ import {
 } from './engine.js';
 import {
   montarCfg, iniciarEstadoMundo, escolherPersonagem, criarMundo, passoMundo, pularMes, pularDia, minutosPorSegundo,
-  rotuloRelogio, diaDoMes, ubsAberta, agenteJogador, acaoAtual, opcoesPara, comandar, cancelarFila, alternaVontade,
+  rotuloRelogio, diaDoMes, minutoDoDia, ubsAberta, agenteJogador, acaoAtual, opcoesPara, comandar, cancelarFila, alternaVontade,
   iniciarAtendimento, finalizarAtendimento, atendimentoAtual, filaEspera, acoesPaciente, resumoEquipe, afazeresDoDia, trocarPersonagem, vinculosEquipe, coesaoDe, pedidosPendentes, servicosDe, competenciasDe, sintomasDe, ROTULO_NEC, PAPEIS, diaSemana,
 } from './mundo.js';
 import { criarRenderer } from './render.js';
@@ -198,7 +198,7 @@ function atualizaTopo() {
   const tc = $('#t-clima'); if (tc) tc.textContent = rotuloClima(climaVisual());
   const nomeAv = (S.jogador.nomeAvatar || '').trim();
   $('#t-nome').textContent = nomeAv ? `${emojiComTom(modo() === 'paciente' ? emojiPessoa(minhaPessoa()) : EMOJI_PAPEL[papel()], S)} ${nomeAv}` : modo() === 'paciente' ? `${emojiComTom(emojiPessoa(minhaPessoa()), S)} ${minhaPessoa().nome}` : `${emojiComTom(EMOJI_PAPEL[papel()], S)} ${cfg.papeis[papel()].curto}`;
-  $('#t-data').textContent = `${MESES_ABR[S.mes]} · dia ${diaDoMes(S)} · ${rotuloRelogio(S)}`;
+  $('#t-data').textContent = `${MESES_ABR[S.mes]} · dia ${diaDoMes(S)} · ${rotuloRelogio(S)}${modo() === 'profissional' && (minutoDoDia(S) >= 22 * 60 || minutoDoDia(S) < 6 * 60) ? ' · 🌙⏩' : ''}`;
   if (modo() === 'paciente') {
     const n = S.mundo.needs[ag.pid];
     $('#t-c1').textContent = `😊 ${Math.round(n.humor)}`;
@@ -821,7 +821,7 @@ function folhaDemos() {
 
 function folhaSobre() {
   return `<div class="folha-topo"><h2>Sobre</h2><button class="fechar" data-act="fechar" aria-label="Fechar">✕</button></div>
-    <div class="card"><p>Saudedavida - SV · protótipo v1.8.1 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
+    <div class="card"><p>Saudedavida - SV · protótipo v1.9 — simulação simplificada de uma unidade básica de saúde, com mundo em tempo real e um único personagem controlado. As regras ficam em <code>data/*.json</code>; as fontes de consulta estão em <b>📚 Fontes e referências</b> e todo o conteúdo <b>precisa de validação por consultoria clínica</b>.</p>
     <p class="dica-t">Fora do escopo: óbitos, gestação, puericultura, vacinação, outras doenças e papéis de gestão.</p></div>
     <p class="aviso">Jogo educativo. Não substitui avaliação, diagnóstico ou tratamento por profissionais de saúde.</p>
     <div class="card" style="margin-top:10px"><p>Gráficos: <b>${R && R.modo === '3d' ? '3D' : '2D simples'}</b>${R && R.motivo ? ' <span class="dica-t">(' + R.motivo + ')</span>' : ''}</p>
@@ -1118,7 +1118,7 @@ function quadro(t) {
     ultimo = t;
     if (S && W && S.jogador) {
       const pausado = folha && ['relatorio', 'intro', 'cenarios', 'personagem'].includes(folha.tipo);
-      if (vel > 0 && !pausado) { if (passoMundo(W, S, cfg, dt * vel * minutosPorSegundo(S))) aoVirarMes(); }
+      if (vel > 0 && !pausado) { if (passoMundo(W, S, cfg, dt * vel * minutosPorSegundo(S, S.jogador.modo === 'profissional'))) aoVirarMes(); }
       const a = meuAgente();
       { const bt = document.getElementById('achar'); if (bt) bt.hidden = !(aba === 'mundo' && S.jogador && S.jogador.seguir === false); }
       if (aba === 'mundo') { if (S.jogador.seguir && a && a.vis) R.seguirAlvo(a.x, a.y, 0.1); R.desenha(t); if (R.modo === '3d' && ++window.__quadros3d === 60) { try { localStorage.setItem('saude-sim-3d', 'ok'); } catch (e) { /* ok */ } } }
